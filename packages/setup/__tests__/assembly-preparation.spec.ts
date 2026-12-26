@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
 	ButtonDescriptor,
 	SliderDescriptor,
+	StepperDescriptor,
 	TagsDescriptor,
 	TabsDescriptor,
 	TabsItemDescriptor,
@@ -13,6 +14,7 @@ import {
 	createAdapterContext,
 	type IAdapterPreparation,
 } from '@soxa-ui/setup'
+import { createEngineTabs } from '@soxa-ui/core'
 import { createElevatorFactory } from './helpers'
 
 describe('context preparation before construction', () => {
@@ -50,28 +52,41 @@ describe('context preparation before construction', () => {
 		expect(ctor).not.toHaveBeenCalled()
 	})
 
-	it.each([[0], [1, 2, 3], [0, Infinity], [0, '30'], Array(2)].map((value) => ({ value })))(
-		'rejects an invalid interval $value before constructing Slider',
-		({ value }) => {
-			const descriptor = SliderDescriptor()
-			const ctor = vi.fn(descriptor.ctor)
-			const props = { initial: { items: [{ value: [0, 30] }, { value }] } }
-			const preparation = new TCollectionPreparation(createElevatorFactory().factory)
+	it.each(
+		[0, '30', null, [0], [1, 2, 3], [0, Infinity], [0, '30'], Array(2)].map((value) => ({
+			value,
+		})),
+	)('rejects an invalid interval $value before constructing Slider', ({ value }) => {
+		const descriptor = SliderDescriptor()
+		const ctor = vi.fn(descriptor.ctor)
+		const props = { initial: { items: [{ value: [0, 30] }, { value }] } }
+		const preparation = new TCollectionPreparation(createElevatorFactory().factory)
 
-			expect(() =>
-				createAdapterContext({ ...descriptor, ctor }, { props }, { preparation }),
-			).toThrow(/two finite numbers|plain serializable data/)
-			expect(ctor).not.toHaveBeenCalled()
-		},
-	)
+		expect(() =>
+			createAdapterContext({ ...descriptor, ctor }, { props }, { preparation }),
+		).toThrow(/two finite numbers|plain serializable data/)
+		expect(ctor).not.toHaveBeenCalled()
+	})
 
-	it('keeps scalar validation for Tabs and Tags', () => {
+	it('keeps scalar validation for Tabs, Tags and Stepper', () => {
 		const props = { initial: { items: [{ value: [0, 30] }] } }
 		const preparation = new TCollectionPreparation(createElevatorFactory().factory)
 		const error = 'Collection initial value must be a string or a number.'
 
 		expect(() => preparation.prepare(TabsDescriptor(), { props }, {})).toThrow(error)
 		expect(() => preparation.prepare(TagsDescriptor(), { props }, {})).toThrow(error)
+		expect(() => preparation.prepare(StepperDescriptor(), { props }, {})).toThrow(error)
+	})
+
+	it('keeps the scalar panel default when capturing a source by position', () => {
+		const lifetime = new TCollectionPreparationLifetime()
+		const props = { initial: { items: [{ value: '' }], panels: [{ id: 'first' }] } }
+		const source = lifetime.get(0, props, '')
+
+		const engine = createEngineTabs()
+		source?.materialize(engine, { createId: (part) => part })
+
+		expect(source?.panelLink(0)?.panelId).toBe('first')
 	})
 
 	it('does not opt unrelated descriptors into collection preparation', () => {

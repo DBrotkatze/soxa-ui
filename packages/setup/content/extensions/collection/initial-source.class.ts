@@ -98,11 +98,8 @@ function idOf(source: Readonly<Record<string, unknown>>): string | undefined {
 }
 
 /** Validate the captured declaration completely before materialization can mutate an engine. */
-function sourceOf(
-	value: unknown,
-	validateItemValue?: (value: unknown) => void,
-): ICollectionInitialSource {
-	const snapshot = copy(value)
+function sourceOf({ initial, itemValue }: ICollectionInitialOptions): ICollectionInitialSource {
+	const snapshot = copy(initial)
 
 	if (!isPlain(snapshot) || !Array.isArray(snapshot.items)) {
 		throw new Error('Collection initial source must declare an items array.')
@@ -119,8 +116,18 @@ function sourceOf(
 	for (const item of snapshot.items) {
 		if (!isPlain(item)) throw new Error('Collection initial items must be plain objects.')
 
-		if (validateItemValue && item.value !== undefined) validateItemValue(item.value)
-		else valueOf(item)
+		if (itemValue === 'number-pair' && item.value !== undefined) {
+			const pair = item.value
+
+			if (
+				!Array.isArray(pair) ||
+				pair.length !== 2 ||
+				!Number.isFinite(pair[0]) ||
+				!Number.isFinite(pair[1])
+			) {
+				throw new Error('Collection initial value must contain two finite numbers.')
+			}
+		} else valueOf(item)
 
 		idOf(item)
 
@@ -187,7 +194,7 @@ export class TCollectionInitialSource {
 			throw new Error('Collection initial and items cannot be supplied together.')
 		}
 
-		this.source = sourceOf(options.initial, options.validateItemValue)
+		this.source = sourceOf(options)
 		this._external = options.engine
 		this._panelDefaultValue = options.panelDefaultValue
 
