@@ -24,7 +24,6 @@ import {
 	collectionInitialSourceOf,
 } from './initial'
 import type { TCollectionInitialSource } from './initial-source.class'
-import type { TCollectionInitialConfig } from './initial.types'
 
 const sources = new WeakMap<IPluginBundle, TCollectionInitialSource>()
 
@@ -36,12 +35,16 @@ export class TCollectionPreparationLifetime {
 	get(
 		index: number,
 		props: object,
-		config?: TCollectionInitialConfig,
+		panelDefaultValue?: string | number,
+		validateItemValue?: (value: unknown) => void,
 	): TCollectionInitialSource | undefined {
 		const sources = (this._sources ??= new Map())
 
 		if (!sources.has(index)) {
-			sources.set(index, createCollectionInitialSource(props, config))
+			sources.set(
+				index,
+				createCollectionInitialSource(props, panelDefaultValue, validateItemValue),
+			)
 		}
 
 		return sources.get(index)
@@ -129,10 +132,20 @@ export class TCollectionPreparation implements IAdapterPreparation {
 		const owner = descriptor.plugins.find((plugin) => plugin.ctor === TCollectionInitialPlugin)
 
 		if (owner) {
+			const defaultValue: unknown =
+				owner.options && Reflect.get(owner.options, 'panelDefaultValue')
+			const panelDefault =
+				typeof defaultValue === 'string' || typeof defaultValue === 'number'
+					? defaultValue
+					: undefined
+
+			const check: unknown = owner.options && Reflect.get(owner.options, 'validateItemValue')
+			const validate =
+				typeof check === 'function' ? (value: unknown) => check(value) : undefined
 			const props = options.props ?? {}
 			const source = this._lifetime
-				? this._lifetime.get(this._ownerIndex++, props, owner.options)
-				: createCollectionInitialSource(props, owner.options)
+				? this._lifetime.get(this._ownerIndex++, props, panelDefault, validate)
+				: createCollectionInitialSource(props, panelDefault, validate)
 
 			return {
 				options: collectionInitialOwnerOptions(options, source),

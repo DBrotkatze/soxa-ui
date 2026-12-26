@@ -21,13 +21,9 @@ export interface ICollectionInitialOptions {
 	readonly items?: unknown
 	readonly engine?: TCollectionEngine<any, any>
 	readonly panelDefaultValue?: string | number
-	/** Items use scalar keys unless the owner declares a pair of finite numbers. */
-	readonly itemValue?: 'number-pair'
+	/** Item models with structured values validate their own serialized input. */
+	readonly validateItemValue?: (value: unknown) => void
 }
-
-/** A scalar argument supplies the panel default for existing callers. */
-export type TCollectionInitialConfig =
-	string | number | Pick<ICollectionInitialOptions, 'panelDefaultValue' | 'itemValue'>
 
 export type TCollectionInitialMount = Pick<IPluginBundle, 'createId'>
 

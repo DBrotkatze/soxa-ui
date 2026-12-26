@@ -158,7 +158,18 @@ export const SliderDescriptor = defineDescriptor(() =>
 		},
 
 		plugins: [
-			CollectionInitialPluginDescriptor.with({ itemValue: 'number-pair' }),
+			CollectionInitialPluginDescriptor.with({
+				validateItemValue(value: unknown) {
+					if (
+						!Array.isArray(value) ||
+						value.length !== 2 ||
+						!Number.isFinite(value[0]) ||
+						!Number.isFinite(value[1])
+					) {
+						throw new Error('Slider initial value must contain two finite numbers.')
+					}
+				},
+			}),
 			CollectionBundlesPluginDescriptor,
 			// The first interval may be disabled while later thumbs still accept focus.
 			ActionPluginDescriptor.with({

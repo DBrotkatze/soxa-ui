@@ -19,12 +19,12 @@ import type {
 import { ITEM_CONTEXT_ELEVATOR } from '../../../protected/adapter/elevator/keys'
 import { COLLECTION_INITIAL_ELEVATOR } from './keys'
 import { TCollectionInitialSource } from './initial-source.class'
-import type { TCollectionInitialConfig } from './initial.types'
 
 /** Native adapters retain this object for their owner lifetime; absent input preserves legacy setup. */
 export function createCollectionInitialSource(
 	props: object,
-	config?: TCollectionInitialConfig,
+	panelDefaultValue?: string | number,
+	validateItemValue?: (value: unknown) => void,
 ): TCollectionInitialSource | undefined {
 	const initial: unknown = Reflect.get(props, 'initial')
 
@@ -36,18 +36,12 @@ export function createCollectionInitialSource(
 		throw new Error('Collection initial engine must be a collection engine.')
 	}
 
-	const { panelDefaultValue, itemValue } =
-		typeof config === 'object' ? config : { panelDefaultValue: config }
-
 	return new TCollectionInitialSource({
 		initial,
 		items: Reflect.get(props, 'items'),
 		engine,
-		panelDefaultValue:
-			typeof panelDefaultValue === 'string' || typeof panelDefaultValue === 'number'
-				? panelDefaultValue
-				: undefined,
-		itemValue,
+		panelDefaultValue,
+		validateItemValue,
 	})
 }
 
