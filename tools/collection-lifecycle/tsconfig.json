@@ -1,4 +1,0 @@
-{
-  "extends": "../../packages/setup/tsconfig.json",
-  "include": ["*.ts"]
-}
