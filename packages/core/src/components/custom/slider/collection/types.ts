@@ -9,9 +9,9 @@ import type {
 	TPlainExtension,
 	TUniqueExtension,
 } from '../../../base/collection'
-import type { ISlider, TSliderStyle } from '../types'
+import type { ISlider, TSliderEvents } from '../types'
 import type { ISliderItem, ISliderItemProps } from '../item/types'
-import type { TSliderExtension } from './slider.extension'
+import type { TSliderExtension } from './extensions/slider/slider.extension'
 
 export type TSliderCollectionExtensions = {
 	factory: TFactoryExtension<ISliderItem>
@@ -35,13 +35,4 @@ export interface ISliderCollectionProps
 		ICollectionProps<TSliderCollectionEngine>,
 		IBatchCollectionProps<ISliderItemProps, ISliderItem> {}
 
-export type TSliderExtensionEvents = {
-	'change:ranges': () => void
-}
-
-/** One immutable projection of the visible batch, shared by the owner and its item facades. */
-export type TSliderProjection = {
-	readonly items: readonly ISliderItem[]
-	readonly values: readonly number[]
-	readonly styles: ReadonlyMap<number, TSliderStyle>
-}
+export type TSliderItemExtensionEvents = Pick<TSliderEvents, 'change:ranges'>

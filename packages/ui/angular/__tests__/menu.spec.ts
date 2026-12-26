@@ -2565,8 +2565,12 @@ describe('подменю', () => {
 
 				expect(values(replaced.engine)).toEqual(['pdf', 'png'])
 
+				const warn = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
 				page.items.set([{ value: 'export', text: 'Выгрузка', items: [] }])
 				check()
+
+				expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('trackBy'))
+				warn.mockRestore()
 
 				// The new submenu mounts its items from its own first opening on
 				await openPanels()

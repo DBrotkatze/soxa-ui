@@ -55,7 +55,19 @@ async function mount(
 ) {
 	const { items, ...options } = props
 	const ctrl = new TSlider(options)
-	const slider = () => h(Slider, { ctrl, items })
+	const slider = () =>
+		h(
+			Slider,
+			{ ctrl },
+			items && {
+				default: () =>
+					items.map((item) =>
+						item instanceof TSliderItem
+							? h(Slider.Item, { ctrl: item })
+							: h(Slider.Item, item),
+					),
+			},
+		)
 
 	render(
 		defineComponent({

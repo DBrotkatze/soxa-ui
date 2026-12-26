@@ -1,6 +1,7 @@
 import {
 	installCollectionAdapterExtensions,
 	TFieldControlExtension,
+	TSliderTrackExtension,
 	type ICollectionAdapterSetupOptions,
 	TCollectionExtension,
 	SliderCollectionDescriptor,
@@ -26,11 +27,13 @@ export function setupSlider(
 
 	const collectionAdapter = createAngularAdapterContext(
 		SliderCollectionDescriptor(),
-		{ props, options: { owner: adapter.instance, engine: engine } },
+		{ props, options: { owner: adapter.instance, engine } },
 		{ bundle: adapter.bundle },
 	).use(TCollectionExtension, { elevator: AngularElevatorFactory })
 
-	adapter.use(TFieldControlExtension, { elevator: AngularElevatorFactory })
+	adapter
+		.use(TSliderTrackExtension, { elevator: AngularElevatorFactory })
+		.use(TFieldControlExtension, { elevator: AngularElevatorFactory })
 
 	installCollectionAdapterExtensions(collectionAdapter, AngularElevatorFactory, options)
 

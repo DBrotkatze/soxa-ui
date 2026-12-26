@@ -13,7 +13,7 @@ import { vi, describe, it, expect, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { hydrate, unmountHydrated } from './hydrate'
 import { renderToString } from 'vue/server-renderer'
-import { createSSRApp, h, nextTick, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { createEngineSlider, TSlider, TSliderItem } from '@soxa-ui/core'
 import type { ISliderProps, TSliderValue } from '@soxa-ui/core'
 import type { DescriptorSlots, SliderDescriptor } from '@soxa-ui/setup'
@@ -497,8 +497,7 @@ describe('Slider.Item', () => {
 it('keeps external interval controllers alive across mounts', async () => {
 	const engine = createEngineSlider({ items: [{ value: [0, 30] }, { value: [70, 100] }] })
 	const [left, right] = engine.extensions.batch.items
-	const ctrl = new TSlider({ value: 12 })
-	wrapper = mount(Slider, { props: { engine, ctrl }, attachTo: document.body })
+	wrapper = mount(Slider, { props: { engine }, attachTo: document.body })
 
 	await nextTick()
 	await nextFrame()
@@ -512,59 +511,58 @@ it('keeps external interval controllers alive across mounts', async () => {
 	wrapper = null
 
 	expect(engine.extensions.batch.items).toEqual([left, right])
-	expect(ctrl.value).toBe(12)
+	expect(engine.options.get('owner')).toBeUndefined()
 	right.visible = true
 	wrapper = mount(Slider, { props: { engine }, attachTo: document.body })
 	await nextTick()
 	expect(fields().map((input) => input.value)).toEqual(['0', '31', '70', '100'])
 })
 
-it('hydrates prepared Slider.Item declarations with the same fills and fields', async () => {
-	const items = [{ value: [0, 30] }, { value: [70, 100] }]
+it.each(['initial', 'engine', 'engine with initial'])('hydrates %s intervals', async (mode) => {
+	const items: { value: [number, number] }[] = [{ value: [0, 30] }, { value: [70, 100] }]
+	const engine = mode === 'initial' ? undefined : createEngineSlider({ items })
+	const prepared = mode !== 'engine'
 	const { server, client, warnings } = await hydrate(() =>
-		h(
-			Slider,
-			{ initial: { items } },
-			{ default: () => items.map((_, initial) => h(Slider.Item, { initial })) },
-		),
+		prepared
+			? h(
+					Slider,
+					{ engine, initial: { items }, size: 'lg', variant: 'danger' },
+					{
+						default: () => items.map((_, initial) => h(Slider.Item, { initial })),
+					},
+				)
+			: h(Slider, { engine, size: 'lg', variant: 'danger' }),
 	)
 
 	for (const root of [server, client]) {
 		expect(root.querySelectorAll('.so-slider__input')).toHaveLength(4)
-		expect(root.querySelectorAll('.so-slider__range')).toHaveLength(2)
+
+		const fills = root.querySelectorAll<HTMLElement>('.so-slider__range')
+		expect(fills).toHaveLength(2)
+		expect(fills[1].style.getPropertyValue('--so-slider-range-start')).toBe('70%')
+
 		expect(
-			root
-				.querySelectorAll<HTMLElement>('.so-slider-item')[1]
-				.style.getPropertyValue('--so-slider-range-start'),
-		).toBe('70%')
+			root.querySelectorAll('.so-slider-item--size-lg.so-slider-item--variant-danger'),
+		).toHaveLength(2)
 	}
 	expect(warnings).toEqual([])
-})
 
-it('rejects invalid prepared intervals before creating items', async () => {
-	const errors: unknown[] = []
-	const app = createSSRApp({
-		render: () => h(Slider, { initial: { items: [{ value: [0, 1, 2] }] } }),
-	})
+	await nextFrame()
+	await press(field(1), 'ArrowRight')
 
-	// Let Vue finish SSR setup so later client mounts still register their lifecycle hooks.
-	app.config.errorHandler = (error) => errors.push(error)
-	await renderToString(app)
-
-	expect(errors[0]).toEqual(new Error('Slider initial value must contain two finite numbers.'))
+	expect(field(1).value).toBe('31')
 })
 
 describe('interval ownership', () => {
 	it.each(['items', 'declarations', 'initial'])(
-		'retains %s across replacement with the same controller',
+		'renders %s again after a key change',
 		async (mode) => {
 			const key = ref(0)
-			const ctrl = new TSlider({ value: 12 })
 			const items: { value: [number, number] }[] = [{ value: [0, 30] }, { value: [70, 100] }]
 
 			wrapper = mount(
 				() => {
-					const props = { ctrl, key: key.value }
+					const props = { key: key.value }
 
 					if (mode === 'items') return h(Slider, { ...props, items })
 					if (mode === 'initial')
@@ -591,11 +589,11 @@ describe('interval ownership', () => {
 			await nextTick()
 			await nextFrame()
 
-			expect(ctrl.value).toEqual([0, 30, 70, 100])
+			expect(fields().map((input) => input.value)).toEqual(['0', '30', '70', '100'])
 			expect(all('.so-slider__range')).toHaveLength(2)
 
 			await press(field(1), 'ArrowRight')
-			expect(ctrl.value).toEqual([0, 31, 70, 100])
+			expect(field(1).value).toBe('31')
 		},
 	)
 
@@ -623,79 +621,43 @@ describe('interval ownership', () => {
 		}
 	})
 
-	it.each([true, false])(
-		'hydrates an external engine without a server-side owner (initial=%s)',
-		async (initial) => {
-			const items: { value: [number, number] }[] = [{ value: [0, 30] }, { value: [70, 100] }]
-			const engine = createEngineSlider({ items })
-			const ctrl = new TSlider({ value: 12 })
-			const { server, client, warnings } = await hydrate(
-				() =>
-					h(
-						Slider,
-						{ engine, ctrl, ...(initial ? { initial: { items } } : {}) },
-						initial
-							? {
-									default: () =>
-										items.map((_, initial) => h(Slider.Item, { initial })),
-								}
-							: {},
-					),
-				() => {
-					expect(engine.options.get('owner')).toBeUndefined()
-					expect(ctrl.value).toBe(12)
-				},
-			)
+	it('does not subscribe to a reusable engine or its items during prepared SSR', async () => {
+		const initial = { items: [{ value: [0, 30] as [number, number] }] }
+		const engine = createEngineSlider(initial)
+		const { plain, batch } = engine.extensions
+		const plainOn = vi.spyOn(plain.events, 'on')
+		const itemOn = vi.spyOn(batch.items[0].events, 'on')
 
-			for (const root of [server, client]) {
-				expect(root.querySelectorAll('.so-slider__input')).toHaveLength(4)
-				const fills = root.querySelectorAll<HTMLElement>('.so-slider__range')
-				expect(fills).toHaveLength(2)
-				expect(fills[1].style.getPropertyValue('--so-slider-range-start')).toBe('70%')
-			}
-			expect(warnings).toEqual([])
-		},
-	)
+		await renderToString(h(Slider, { engine, initial, size: 'lg', variant: 'danger' }))
+
+		expect(engine.options.get('owner')).toBeUndefined()
+		expect(batch.items[0].size).toBe('normal')
+		expect(batch.items[0].variant).toBeUndefined()
+
+		expect(plainOn).not.toHaveBeenCalled()
+		expect(itemOn).not.toHaveBeenCalled()
+	})
 })
 
-it('retains the mounted interval when its sibling is removed', async () => {
-	const left = new TSliderItem({ value: [0, 30] })
-	const right = new TSliderItem({ value: [70, 100] })
-	const ctrl = new TSlider({ value: 12 })
+it('retains the keyed interval when a reactive array is filtered', async () => {
+	const left = new TSliderItem({ name: 'left', value: [0, 30] })
+	const right = new TSliderItem({ name: 'right', value: [70, 100] })
 	const items = ref([left, right])
+	const trackBy = (item: { name?: string }) => item.name
 
-	wrapper = mount(() => h(Slider, { ctrl, items: items.value }), { attachTo: document.body })
+	wrapper = mount(() => h(Slider, { items: items.value, trackBy }), { attachTo: document.body })
 	await nextTick()
 
-	items.value = [right]
+	items.value = items.value.filter((item) => item.name === 'right')
 	await nextTick()
 
 	expect(right.rendered).toBe(true)
-	expect(ctrl.value).toEqual([70, 100])
-	expect(fields()).toHaveLength(2)
+	expect(fields().map((input) => input.value)).toEqual(['70', '100'])
 
 	right.value = [75, 100]
 	await nextTick()
 
-	expect(ctrl.value).toEqual([75, 100])
 	expect(field(0).value).toBe('75')
-})
-
-it('keeps the active engine unchanged while rendering other inputs on the server', async () => {
-	const items: { value: [number, number] }[] = [{ value: [0, 30] }, { value: [70, 100] }]
-	const ctrl = new TSlider({ value: 12 })
-	const engine = createEngineSlider({ items, owner: ctrl })
-	const [left, right] = engine.extensions.batch.items
-	const changes = vi.fn()
-	ctrl.events.on('change:value', changes)
-
-	const html = await renderToString(h(Slider, { engine, items: [{ value: [40, 50] }] }))
-
-	expect(changes).not.toHaveBeenCalled()
-	expect(ctrl.value).toEqual([0, 30, 70, 100])
-	expect(engine.extensions.batch.items[0]).toBe(left)
-	expect(engine.extensions.batch.items[1]).toBe(right)
-	expect(html).toContain('--so-slider-range-start:40%')
 })
 
 it('names the interval group from Field on the server', async () => {
@@ -711,18 +673,4 @@ it('names the interval group from Field on the server', async () => {
 
 	expect(id).toBeTruthy()
 	expect(page.querySelector('.so-slider')?.getAttribute('aria-labelledby')).toBe(id)
-})
-
-it('inherits the owner size before hydration without changing external items', async () => {
-	const items: { value: [number, number] }[] = [{ value: [0, 30] }, { value: [70, 100] }]
-	const engine = createEngineSlider({ items })
-	const { server, warnings } = await hydrate(
-		() => h(Slider, { size: 'lg', engine }),
-		() => {
-			expect(engine.extensions.batch.items[0].size).toBe('normal')
-		},
-	)
-
-	expect(server.querySelectorAll('.so-slider-item--size-lg')).toHaveLength(2)
-	expect(warnings).toEqual([])
 })

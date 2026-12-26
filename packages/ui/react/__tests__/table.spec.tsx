@@ -253,14 +253,15 @@ describe('разметка', () => {
 	})
 
 	it('скрытая таблица прячет окно: скрытие — на окне', async () => {
+		const items = [{ data: ANNA }]
 		const { render: rerender } = await render(
-			<Table items={[{ data: ANNA }]} columns={[NAME]} visible={false} />,
+			<Table items={items} columns={[NAME]} visible={false} />,
 		)
 
 		expect(find('.so-table__viewport').style.display).toBe('none')
 		expect(find('table.so-table').style.display).toBe('')
 
-		rerender(<Table items={[{ data: ANNA }]} columns={[NAME]} visible />)
+		rerender(<Table items={items} columns={[NAME]} visible />)
 
 		expect(find('.so-table__viewport').style.display).toBe('')
 	})
@@ -1371,12 +1372,9 @@ describe('окно', () => {
  */
 describe('закреплённая шапка', () => {
 	it('data-sticky-head на корне — по пропу и вместе с ним', async () => {
+		const items = [ANNA, BORIS].map((data) => ({ data }))
 		const view = (sticky: boolean) => (
-			<Table
-				items={[ANNA, BORIS].map((data) => ({ data }))}
-				columns={[NAME]}
-				stickyHead={sticky}
-			/>
+			<Table items={items} columns={[NAME]} stickyHead={sticky} />
 		)
 		const { render: rerender } = await render(view(false))
 

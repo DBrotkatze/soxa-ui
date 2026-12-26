@@ -4924,6 +4924,15 @@
   ],
   "dynamic": [
     {
+      "name": "'--' + key + '-'",
+      "sources": [
+        "packages/core/src/components/custom/slider/collection/extensions/slider/item/item.extension.ts"
+      ],
+      "pattern": "so-slider-item--size-<size> | so-slider-item--variant-<variant>",
+      "scope": "so-slider-item",
+      "description": "Prepared intervals inherit the size and variant of their slider before mount."
+    },
+    {
       "name": "`--size-${e.value}`",
       "sources": [
         "packages/core/src/components/base/stylable/stylable.class.ts",
@@ -5012,6 +5021,15 @@
       "pattern": "data-layer",
       "scope": "Layer root; positive integer",
       "description": "Computed emission: Layer root; positive integer. This source expression is checked explicitly so new dynamic cases require a documented mapping."
+    },
+    {
+      "name": "item.classes.base",
+      "sources": [
+        "packages/core/src/components/custom/slider/collection/extensions/slider/item/item.extension.ts"
+      ],
+      "pattern": "so-slider-item",
+      "scope": "so-slider-item",
+      "description": "The prepared interval keeps the base class of its item."
     },
     {
       "name": "LIST_CONTENT_FIT_ATTRIBUTE",

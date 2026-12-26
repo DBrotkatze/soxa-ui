@@ -2,6 +2,7 @@ import type { TSliderCollectionFacade } from '@soxa-ui/core'
 import {
 	installCollectionAdapterExtensions,
 	TFieldControlExtension,
+	TSliderTrackExtension,
 	type ICollectionAdapterSetupOptions,
 	TCollectionExtension,
 	SliderCollectionDescriptor,
@@ -47,7 +48,7 @@ export function setupSlider(
 		{ bundle: adapter.bundle },
 	).use(TCollectionExtension, { elevator })
 
-	adapter.use(TFieldControlExtension, { elevator })
+	adapter.use(TSliderTrackExtension, { elevator }).use(TFieldControlExtension, { elevator })
 
 	installCollectionAdapterExtensions(collectionAdapter, elevator, options)
 

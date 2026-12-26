@@ -2,6 +2,7 @@ import type { TSliderCollectionFacade } from '@soxa-ui/core'
 import {
 	installCollectionAdapterExtensions,
 	TFieldControlExtension,
+	TSliderTrackExtension,
 	type ICollectionAdapterSetupOptions,
 	SliderCollectionDescriptor,
 	SliderDescriptor,
@@ -9,8 +10,6 @@ import {
 } from '@soxa-ui/setup'
 import {
 	createVueAdapterContext,
-	useServerPluginMount,
-	collectionInputs,
 	joinBindings,
 	useAdapter,
 	useCollectionAdapter,
@@ -25,23 +24,21 @@ export function useSetupSlider(
 	{ emit }: Pick<SetupContext, 'emit'>,
 	options?: ICollectionAdapterSetupOptions<TSliderCollectionFacade>,
 ) {
-	const inputs = collectionInputs(props)
-	const adapter = createVueAdapterContext(SliderDescriptor(), {
-		ctrl: props.ctrl,
-		props,
-		pluginMount: useServerPluginMount(),
-	})
+	const adapter = createVueAdapterContext(SliderDescriptor(), { ctrl: props.ctrl, props })
+
 	const collectionAdapter = createVueAdapterContext(
 		SliderCollectionDescriptor(),
-		{ props: inputs, options: { owner: adapter.instance, engine: props.engine } },
+		{ props, options: { owner: adapter.instance, engine: props.engine } },
 		{ bundle: adapter.bundle },
 	).use(TCollectionExtension, { elevator: VueElevatorFactory })
 
-	adapter.use(TFieldControlExtension, { elevator: VueElevatorFactory })
+	adapter
+		.use(TSliderTrackExtension, { elevator: VueElevatorFactory })
+		.use(TFieldControlExtension, { elevator: VueElevatorFactory })
 
 	installCollectionAdapterExtensions(collectionAdapter, VueElevatorFactory, options)
 
-	const collectionBinding = useCollectionAdapter(collectionAdapter, inputs, emit)
+	const collectionBinding = useCollectionAdapter(collectionAdapter, props, emit)
 	const ownerBinding = useAdapter(adapter, props, emit)
 
 	return joinBindings(ownerBinding, collectionBinding)

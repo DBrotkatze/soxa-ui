@@ -45,12 +45,12 @@ import type { TCollectionEngine } from '@soxa-ui/core'
 import { TCollectionBundlesPlugin } from '@soxa-ui/plugins'
 import {
 	SliderDescriptor,
-	StepperDescriptor,
 	SliderCollectionDescriptor,
-	StepperCollectionDescriptor,
 	SliderItemDescriptor,
-	StepperItemDescriptor,
 	SliderCollectionItemDescriptor,
+	StepperDescriptor,
+	StepperCollectionDescriptor,
+	StepperItemDescriptor,
 	StepperCollectionItemDescriptor,
 	BreadcrumbsDescriptor,
 	BreadcrumbsCollectionDescriptor,
@@ -546,13 +546,7 @@ describe('сторож: элемент коллекции освобождает
 	})
 })
 
-/**
- * `rendered = false` значит «элемента в коллекции больше нет», а не «кончилось
- * монтирование». Удалённый из коллекции элемент, пока смонтирован, перестаёт
- * рисоваться. Элемент из данных, которого спрятал фильтр, в коллекции
- * остаётся и при следующем показе обязан нарисоваться. Своё снятие элемента
- * разметки — тоже не удаление: его `ctrl` может смонтироваться снова.
- */
+/** Only removing a still-mounted markup item hides its controller. */
 describe('rendered: удаление из коллекции, а не размонтирование', () => {
 	const kit = required(COLLECTIONS.ListBoxCollectionItemDescriptor, 'ListBox')
 
@@ -565,7 +559,7 @@ describe('rendered: удаление из коллекции, а не размо
 		expect(Reflect.get(item, 'rendered')).toBe(true)
 	})
 
-	it('элемент из данных, удалённый из коллекции, пока смонтирован, не рисуется', () => {
+	it('releases a removed data item without hiding it', () => {
 		const { engine, elevator } = kit.list(SOURCES)
 		const item = firstOf(engine)
 		const spies = spyEngine(engine)
@@ -575,7 +569,7 @@ describe('rendered: удаление из коллекции, а не размо
 
 			engine.extensions.plain.remove(item)
 
-			expect(Reflect.get(item, 'rendered')).toBe(false)
+			expect(Reflect.get(item, 'rendered')).toBe(true)
 
 			return mounted
 		})

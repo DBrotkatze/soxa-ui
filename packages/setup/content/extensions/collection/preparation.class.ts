@@ -140,25 +140,12 @@ export class TCollectionPreparation implements IAdapterPreparation {
 					: undefined
 
 			const check: unknown = owner.options && Reflect.get(owner.options, 'validateItemValue')
-			const validateItemValue =
-				typeof check === 'function'
-					? (value: unknown) => {
-							check(value)
-						}
-					: undefined
-
+			const validate =
+				typeof check === 'function' ? (value: unknown) => check(value) : undefined
+			const props = options.props ?? {}
 			const source = this._lifetime
-				? this._lifetime.get(
-						this._ownerIndex++,
-						options.props ?? {},
-						panelDefault,
-						validateItemValue,
-					)
-				: createCollectionInitialSource(
-						options.props ?? {},
-						panelDefault,
-						validateItemValue,
-					)
+				? this._lifetime.get(this._ownerIndex++, props, panelDefault, validate)
+				: createCollectionInitialSource(props, panelDefault, validate)
 
 			return {
 				options: collectionInitialOwnerOptions(options, source),

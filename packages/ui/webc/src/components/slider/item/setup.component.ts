@@ -1,5 +1,6 @@
 import {
 	TCollectionItemExtension,
+	TSliderRangeExtension,
 	SliderCollectionItemDescriptor,
 	SliderItemDescriptor,
 } from '@soxa-ui/setup'
@@ -19,6 +20,7 @@ export function setupSliderItem(
 	props: Record<string, unknown>,
 	onUpdate: TUpdateListener,
 ): TBinding<ISliderItem, TSliderItemCollectionFacade> {
+	const elevator = createWebcElevator(host)
 	const adapter = createWebcAdapterContext(host, SliderItemDescriptor(), { ctrl, props })
 
 	const itemAdapter = createWebcAdapterContext(
@@ -26,7 +28,9 @@ export function setupSliderItem(
 		SliderCollectionItemDescriptor(),
 		{ props },
 		{ bundle: adapter.bundle },
-	).use(TCollectionItemExtension, { adapter, elevator: createWebcElevator(host) })
+	)
+		.use(TCollectionItemExtension, { adapter, elevator })
+		.use(TSliderRangeExtension, { elevator })
 
 	const item = useCollectionAdapter(itemAdapter, host, onUpdate)
 	const owner = useAdapter(adapter, host, onUpdate)

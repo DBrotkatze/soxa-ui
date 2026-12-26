@@ -1,6 +1,7 @@
 import {
 	installCollectionAdapterExtensions,
 	TFieldControlExtension,
+	TSliderTrackExtension,
 	type ICollectionAdapterSetupOptions,
 	TCollectionExtension,
 	SliderCollectionDescriptor,
@@ -24,10 +25,7 @@ export function setupSlider(
 	options?: ICollectionAdapterSetupOptions<TSliderCollectionFacade>,
 ): TBinding<ISlider, TSliderCollectionFacade> {
 	const elevator = createWebcElevator(host)
-	const adapter = createWebcAdapterContext(host, SliderDescriptor(), { ctrl, props }).use(
-		TFieldControlExtension,
-		{ elevator },
-	)
+	const adapter = createWebcAdapterContext(host, SliderDescriptor(), { ctrl, props })
 
 	const collectionAdapter = createWebcAdapterContext(
 		host,
@@ -35,6 +33,8 @@ export function setupSlider(
 		{ props, options: { owner: adapter.instance, engine: props['engine'] } },
 		{ bundle: adapter.bundle },
 	).use(TCollectionExtension, { elevator })
+
+	adapter.use(TSliderTrackExtension, { elevator }).use(TFieldControlExtension, { elevator })
 
 	installCollectionAdapterExtensions(collectionAdapter, elevator, options)
 

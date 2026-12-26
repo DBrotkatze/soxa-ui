@@ -1,4 +1,3 @@
-import type { TSliderProjection } from './collection/types'
 import type { ISliderItem } from './item/types'
 import { TValueControl } from '../../base/value-control'
 import type { TDefaultValues } from '../../base/component'
@@ -155,8 +154,12 @@ export default class TSlider
 	protected _activeThumb: number | undefined = undefined
 	protected _gesture: TSliderGesture | undefined = undefined
 
-	/** Only the currently attached collection may replace or release its projection. */
-	private _projection?: TSliderProjection
+	/** Endpoints and fills are derived together so the fields and marks use the same scale. */
+	private _intervals?: {
+		items: ISliderItem[]
+		values: number[]
+		styles: Map<number, TSliderStyle>
+	}
 
 	constructor(props: Partial<ISliderProps> = {}) {
 		const ctor = new.target as typeof TSlider
@@ -195,10 +198,9 @@ export default class TSlider
 	 * итога база сверяет поэлементно (`sameValue`).
 	 */
 	override get value(): TSliderValue {
-		return this._projection?.items.length
-			? [...this._projection.values]
-			: this._normalize(this._value)
+		return this._intervals ? [...this._intervals.values] : this._normalize(this._value)
 	}
+
 	/**
 	 * Число ручек задаёт значение, а от него зависит labelable: сменилось оно
 	 * — `change:labelable` уходит за `change:value`.
@@ -459,7 +461,7 @@ export default class TSlider
 
 		if (lo > hi) return false
 
-		const active = this._projection?.items[Math.floor(index / 2)]?.disabled ? lo : index
+		const active = this._thumbItem(index)?.disabled ? lo : index
 
 		this._begin(fraction, offset, active, lo, hi)
 
@@ -473,6 +475,7 @@ export default class TSlider
 
 		const target = this._scale.valueAt(fraction)
 		const [lo, hi] = this._group(values, this._nearest(values, target))
+
 		if (lo > hi) return false
 
 		const shared = values[lo]
@@ -566,11 +569,7 @@ export default class TSlider
 	 * ядро пишет о самом поле: это остаётся на каждой ручке.
 	 */
 	get rootAria(): TAriaAttributes {
-		return this._rootAriaFor(this.labelable)
-	}
-
-	private _rootAriaFor(labelable: boolean): TAriaAttributes {
-		return labelable ? {} : { role: 'group', ...omit(this._aria.toObject(), FIELD_ARIA) }
+		return this.labelable ? {} : { role: 'group', ...omit(this._aria.toObject(), FIELD_ARIA) }
 	}
 
 	/**
@@ -580,31 +579,20 @@ export default class TSlider
 	 * сильнее, решает ядро, а не порядок слияния в разметке.
 	 */
 	get thumbs(): TSliderThumb[] {
-		return this._thumbsFor(
-			this.values,
-			this._projection,
-			this.labelable,
-			this._dragging ? this._activeThumb : undefined,
-		)
-	}
+		const values = this.values
+		const dragged = this._dragging ? this._activeThumb : undefined
 
-	private _thumbsFor(
-		values: readonly number[],
-		projection: TSliderProjection | undefined,
-		labelable: boolean,
-		dragged?: number,
-	): TSliderThumb[] {
 		// Native range inputs round away values outside their step grid.
 		const step =
 			this._scale instanceof TStepScale && this._scale.hasFinalStep
 				? 'any'
 				: (this._scale.interval ?? 'any')
-		const field = this._fieldAria(labelable)
+		const field = this._fieldAria()
 
 		return values.map((value, index) => {
 			const [min, max] = this._bounds(values, index)
 			const label = this._thumbLabels?.[index]
-			const item = projection?.items[Math.floor(index / 2)]
+			const item = this._thumbItem(index)
 
 			return {
 				value,
@@ -626,68 +614,45 @@ export default class TSlider
 	}
 
 	get hasRanges(): boolean {
-		return Boolean(this._projection?.items.length)
+		return Boolean(this._intervals)
 	}
 
-	/** The previous snapshot identifies the writer even when two mounts share one controller. */
-	setProjection(projection?: TSliderProjection, previous?: TSliderProjection): void {
-		if (previous && previous !== this._projection) return
+	/** Snap each pair on this scale and stop it at the preceding interval. */
+	setRanges(ranges: readonly ISliderItem[]): void {
+		const items = ranges.filter((item) => item.present)
+		const current = this._intervals?.items
 
-		const current = this._projection
-
-		if (!current?.items.length && !projection?.items.length) {
-			this._projection = projection
-			return
-		}
+		if (!current && !items.length) return
 
 		const before = this.value
 		const labelable = this.labelable
 
-		if (
-			this._gesture &&
-			(current?.items.length !== projection?.items.length ||
-				current?.items.some((item, index) => item.uid !== projection?.items[index]?.uid))
-		) {
-			this._finish()
+		// Reordering or removing an interval invalidates the grabbed thumb index.
+		if (this._gesture && !sameValue(current, items)) this._finish()
+
+		const values: number[] = []
+		const styles = new Map<number, TSliderStyle>()
+
+		for (const item of items) {
+			const [a, b] = item.value
+			const lower = this._scale.snap(a)
+			const upper = this._scale.snap(b)
+			const start = Math.max(values.at(-1) ?? this._scale.first, Math.min(lower, upper))
+			const end = Math.max(start, lower, upper)
+
+			values.push(start, end)
+			styles.set(item.uid, this._rangeStyle(start, end))
 		}
 
-		this._projection = projection
+		this._intervals = items.length ? { items, values, styles } : undefined
 
 		this._valueChanged(before)
 		this._labelableChanged(labelable)
 		this.events.emit('change:ranges')
 	}
 
-	/** Snap within the pair and clamp it to the preceding interval without swapping owners. */
-	projectInterval(item: ISliderItem, previous?: number) {
-		const [a = this._scale.first, b = a] = item.value ?? []
-		const lower = this._scale.snap(a)
-		const upper = this._scale.snap(b)
-		const start = Math.max(previous ?? this._scale.first, Math.min(lower, upper))
-		const end = Math.max(start, lower, upper)
-
-		return { start, end, style: this._rangeStyle(start, end) }
-	}
-
 	styleForRange(item: ISliderItem): TSliderStyle {
-		return this._projection?.styles.get(item.uid) ?? {}
-	}
-
-	/** Read the pending batch with the live scale and ARIA attributes, without publishing it. */
-	previewRanges(projection: TSliderProjection) {
-		const hasRanges = projection.items.length > 0
-		const raw = hasRanges ? projection.values : this._normalize(this._value)
-		const values = typeof raw === 'number' ? [raw] : raw
-		const labelable = values.length === 1 && super.labelable
-
-		return {
-			hasRanges,
-			labelable,
-			rootAria: this._rootAriaFor(labelable),
-			thumbs: this._thumbsFor(values, projection, labelable),
-			shownMarks: this._marksFor(values, hasRanges),
-			rangeStyle: this._rangeStyle(...this._range(values)),
-		}
+		return this._intervals?.styles.get(item.uid) ?? {}
 	}
 
 	/**
@@ -695,11 +660,8 @@ export default class TSlider
 	 * показывается — ей негде стоять.
 	 */
 	get shownMarks(): TSliderShownMark[] {
-		return this._marksFor(this.values, this.hasRanges)
-	}
-
-	private _marksFor(values: readonly number[], hasRanges: boolean): TSliderShownMark[] {
-		const ranges = this._ranges(values, hasRanges)
+		const values = this.values
+		const ranges = this._ranges(values)
 
 		return this._markList().map(({ value, label }) => ({
 			value,
@@ -806,7 +768,7 @@ export default class TSlider
 
 		if (next === values[index]) return
 
-		const item = this._projection?.items[Math.floor(index / 2)]
+		const item = this._thumbItem(index)
 
 		if (item) {
 			if (item.disabled) return
@@ -845,6 +807,11 @@ export default class TSlider
 		return [Math.min(lower, value), Math.max(upper, value)]
 	}
 
+	/** Consecutive pairs of fields share one interval. A flat value has no item. */
+	private _thumbItem(index: number): ISliderItem | undefined {
+		return this._intervals?.items[Math.floor(index / 2)]
+	}
+
 	/** Ручки на одном значении с ручкой `index` — первая и последняя: список упорядочен. */
 	protected _group(values: readonly number[], index: number): [number, number] {
 		let lo = index
@@ -854,8 +821,8 @@ export default class TSlider
 		while (hi < values.length - 1 && values[hi + 1] === values[index]) hi++
 
 		// A disabled thumb can cover a movable one at the same coordinate.
-		while (lo <= hi && this._projection?.items[Math.floor(lo / 2)]?.disabled) lo++
-		while (hi >= lo && this._projection?.items[Math.floor(hi / 2)]?.disabled) hi--
+		while (lo <= hi && this._thumbItem(lo)?.disabled) lo++
+		while (hi >= lo && this._thumbItem(hi)?.disabled) hi--
 
 		return [lo, hi]
 	}
@@ -874,8 +841,8 @@ export default class TSlider
 	}
 
 	/** Pair normalized thumbs so fills and marks agree even when the input was unsorted. */
-	protected _ranges(values: readonly number[], hasRanges = this.hasRanges): [number, number][] {
-		if (!hasRanges) return [this._range(values)]
+	protected _ranges(values: readonly number[]): [number, number][] {
+		if (!this.hasRanges) return [this._range(values)]
 
 		const ranges: [number, number][] = []
 
@@ -934,10 +901,10 @@ export default class TSlider
 	 * нескольких — только то, что ядро пишет о самом поле, ориентация и ошибка:
 	 * имя и описание ползунка — у группы (`rootAria`).
 	 */
-	protected _fieldAria(labelable = this.labelable): TAriaAttributes {
+	protected _fieldAria(): TAriaAttributes {
 		const aria = this._aria.toObject()
 
-		return labelable ? aria : pick(aria, FIELD_ARIA)
+		return this.labelable ? aria : pick(aria, FIELD_ARIA)
 	}
 
 	protected _commit(before: TSliderValue, index?: number): void {
@@ -953,7 +920,7 @@ export default class TSlider
 			Array.isArray(after)
 		) {
 			const start = index - (index % 2)
-			const item = this._projection?.items[start / 2]
+			const item = this._thumbItem(index)
 
 			if (
 				item &&

@@ -295,11 +295,7 @@ describe('содержимое — только слот default', () => {
 		expectTypeOf<LabelProps['children']>().toEqualTypeOf<JSX.Element>()
 	})
 
-	/**
-	 * Ручки, звёзды и страницы рисует сам компонент, а их содержимое — слоты со
-	 * scope (`thumb`, `mark`, `icon`, `item`); содержимого у полосы нет вовсе.
-	 * Лента — наоборот: её содержимое и есть слот по умолчанию.
-	 */
+	/** Slider accepts intervals as children and keeps the thumb and mark slots scoped. */
 	it('Slider and Scroller accept children while Rating, ProgressLinear and Pagination omit them', () => {
 		expectTypeOf<SliderProps>().toHaveProperty('children')
 		expectTypeOf<RatingProps>().not.toHaveProperty('children')

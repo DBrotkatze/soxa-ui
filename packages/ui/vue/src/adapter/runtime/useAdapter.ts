@@ -36,6 +36,7 @@ import {
 	type TInstanceState,
 } from '@soxa-ui/setup'
 import type { IPluginBundle } from '@soxa-ui/plugins'
+import { collectionInputs } from '../common/collectionInputs'
 import { VueProfile } from '../common/profile'
 import { bindingOf } from './view'
 import { useHydratedAttributes } from './hydrated-attributes'
@@ -158,7 +159,9 @@ function useAdapterParts<C extends IComponentContract, TProps extends object>(
 		if (!instance || instance.vnode === vnode) return
 
 		vnode = instance.vnode
-		link.inputs.full(collectionInitialInputs(adapter, props))
+
+		const inputs = collectionInputs(adapter.descriptor, props)
+		link.inputs.full(collectionInitialInputs(adapter, inputs))
 	})
 
 	// 3. Register cleanup before acceptance. A failed attachment may leave

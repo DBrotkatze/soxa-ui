@@ -25,13 +25,10 @@ import {
 	SlidePointerPluginDescriptor,
 } from '../plugins'
 import { CollectionDescriptor } from './collection'
+import { OWNER_STYLE_PROPS } from './stylable.descriptor'
 import { ValueControlDescriptor } from './value-control.descriptor'
 
-/**
- * Триггеры выходов, которые зависят от позиции значения: сама она, границы
- * хода и сторона оси. Шаг меняет позицию только через значение, и его
- * `change:value` уже в списке.
- */
+/** The scale and the visible intervals determine thumb, fill and mark positions. */
 const POSITION_TRIGGERS = [
 	'change:value',
 	'change:ranges',
@@ -94,13 +91,8 @@ export const SliderDescriptor = defineDescriptor(() =>
 				 */
 				tooltip: { type: String, triggers: ['change:tooltip'] },
 				tooltipRendered: { type: Boolean, protected: true, triggers: ['change:tooltip'] },
-				/**
-				 * Набор корня: у нескольких ручек корень — группа с именем и
-				 * описанием ползунка, у одной набор пуст — `aria` ползунка уходит
-				 * её полю (`thumbs`). Решает ядро по числу ручек — форме значения,
-				 * — поэтому набор перечитывается на смену `aria` и значения.
-				 */
 				hasRanges: { type: Boolean, protected: true, triggers: ['change:ranges'] },
+				/** A group carries the accessible name on the root. A single thumb carries it on its input. */
 				rootAria: {
 					type: Object,
 					protected: true,
@@ -171,7 +163,8 @@ export const SliderDescriptor = defineDescriptor(() =>
 					if (
 						!Array.isArray(value) ||
 						value.length !== 2 ||
-						!value.every(Number.isFinite)
+						!Number.isFinite(value[0]) ||
+						!Number.isFinite(value[1])
 					) {
 						throw new Error('Slider initial value must contain two finite numbers.')
 					}
@@ -202,7 +195,7 @@ export const SliderItemDescriptor = defineDescriptor(() =>
 		extends: ValueControlDescriptor(),
 		plugins: [CollectionInitialPartPluginDescriptor],
 		contribution: {
-			props: { value: { type: Array, triggers: ['change:value'] } },
+			props: { ...OWNER_STYLE_PROPS, value: { type: Array } },
 			events: ['commit'],
 		},
 	}),

@@ -1,4 +1,4 @@
-import type { ISliderCollectionProps, TSliderProjection } from './collection/types'
+import type { ISliderCollectionProps } from './collection/types'
 import type { ISliderItem } from './item/types'
 import type { TThemeRegistry } from '../../../common'
 import type {
@@ -279,17 +279,8 @@ export interface ISlider
 	readonly rangeStyle: TSliderStyle
 	/** The collection supplies the fills when at least one interval is mounted. */
 	readonly hasRanges?: boolean
-	/** @internal Called by the collection extension when the visible batch changes. */
-	setProjection?(projection?: TSliderProjection, previous?: TSliderProjection): void
-	/** @internal Resolve a pair on this scale without changing the model. */
-	projectInterval?(
-		item: ISliderItem,
-		previous?: number,
-	): { start: number; end: number; style: TSliderStyle }
-	/** @internal Initial render before the collection owns the live controller. */
-	previewRanges?(
-		projection: TSliderProjection,
-	): Pick<ISlider, 'thumbs' | 'rootAria' | 'hasRanges' | 'shownMarks' | 'rangeStyle'>
+	/** @internal Lay out the visible intervals on this scale. */
+	setRanges?(items: readonly ISliderItem[]): void
 	/** @internal CSS offsets for the item facade on this scale. */
 	styleForRange?(item: ISliderItem): TSliderStyle
 	/** Метки на рельсе — выход для разметки; меток нет — пусто */

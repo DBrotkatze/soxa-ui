@@ -1,5 +1,6 @@
 import {
 	TCollectionItemExtension,
+	TSliderRangeExtension,
 	SliderCollectionItemDescriptor,
 	SliderItemDescriptor,
 } from '@soxa-ui/setup'
@@ -20,7 +21,9 @@ export function setupSliderItem(props: SliderItemProps) {
 		SliderCollectionItemDescriptor(),
 		{ props },
 		{ bundle: adapter.bundle },
-	).use(TCollectionItemExtension, { adapter, elevator })
+	)
+		.use(TCollectionItemExtension, { adapter, elevator })
+		.use(TSliderRangeExtension, { elevator })
 
 	const itemBinding = useCollectionAdapter(item, props)
 	const owner = useAdapter(adapter, props)

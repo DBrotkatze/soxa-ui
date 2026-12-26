@@ -2,6 +2,7 @@ import type { TSliderCollectionFacade } from '@soxa-ui/core'
 import {
 	installCollectionAdapterExtensions,
 	TFieldControlExtension,
+	TSliderTrackExtension,
 	type ICollectionAdapterSetupOptions,
 	TCollectionExtension,
 	SliderCollectionDescriptor,
@@ -18,35 +19,18 @@ export function useSetupSlider(
 		contexts: [adapter, collectionAdapter],
 		layer,
 	} = useAdapterContext((create, elevator) => {
-		// React applies the full inputs after commit. Seeding a shared controller here would
-		// change the currently displayed slider even if this render suspends.
-		const adapter = create(SliderDescriptor(), {
-			ctrl: props.ctrl,
-			props: props.ctrl
-				? {
-						initial: props.initial,
-						items: props.items,
-						engine: props.engine,
-						embedded: props.embedded,
-						pluginProps: props.pluginProps,
-					}
-				: props,
-		})
+		const adapter = create(SliderDescriptor(), { ctrl: props.ctrl, props })
 
 		const collectionAdapter = create(
 			SliderCollectionDescriptor(),
 			{
 				props,
-				options: {
-					owner: adapter.instance,
-					engine: props.engine,
-					deferredInputs: props.ctrl ? props : undefined,
-				},
+				options: { owner: adapter.instance, engine: props.engine },
 			},
 			{ bundle: adapter.bundle },
 		).use(TCollectionExtension, { elevator })
 
-		adapter.use(TFieldControlExtension, { elevator })
+		adapter.use(TSliderTrackExtension, { elevator }).use(TFieldControlExtension, { elevator })
 
 		installCollectionAdapterExtensions(collectionAdapter, elevator, options)
 

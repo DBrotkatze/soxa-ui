@@ -24,8 +24,6 @@ export const SliderItemInputNames = [
 	'rendered',
 	'visible',
 	'direction',
-	'size',
-	'variant',
 	'disabled',
 	'focused',
 	'value',
@@ -50,8 +48,6 @@ export const SliderItemOutputNames = [
 	'soAriaChangeLabel',
 	'soAriaChangeLabelledBy',
 	'soAriaChangeDescribedBy',
-	'sizeChange',
-	'variantChange',
 	'disabledChange',
 	'focusedChange',
 	'valueChange',
@@ -68,8 +64,6 @@ export const SliderItemOutputNames = [
 		{ name: 'rendered', transform: booleanInput },
 		{ name: 'visible', transform: booleanInput },
 		'direction',
-		'size',
-		'variant',
 		{ name: 'disabled', transform: booleanInput },
 		{ name: 'focused', transform: booleanInput },
 		'value',
@@ -102,8 +96,6 @@ export abstract class TSliderItemSurface<TInstance extends IEntity> extends TVie
 	declare rendered: TInputValue<typeof descriptor, 'rendered'>
 	declare visible: TInputValue<typeof descriptor, 'visible'>
 	declare direction: TInputValue<typeof descriptor, 'direction'>
-	declare size: TInputValue<typeof descriptor, 'size'>
-	declare variant: TInputValue<typeof descriptor, 'variant'>
 	declare disabled: TInputValue<typeof descriptor, 'disabled'>
 	declare focused: TInputValue<typeof descriptor, 'focused'>
 	declare value: TInputValue<typeof descriptor, 'value'>
@@ -149,8 +141,6 @@ export abstract class TSliderItemSurface<TInstance extends IEntity> extends TVie
 	declare readonly visibleChange: TModelEmitter<typeof descriptor, 'visible'>
 	declare readonly tagChange: TModelEmitter<typeof descriptor, 'tag'>
 	declare readonly directionChange: TModelEmitter<typeof descriptor, 'direction'>
-	declare readonly sizeChange: TModelEmitter<typeof descriptor, 'size'>
-	declare readonly variantChange: TModelEmitter<typeof descriptor, 'variant'>
 	declare readonly disabledChange: TModelEmitter<typeof descriptor, 'disabled'>
 	declare readonly focusedChange: TModelEmitter<typeof descriptor, 'focused'>
 	declare readonly valueChange: TModelEmitter<typeof descriptor, 'value'>

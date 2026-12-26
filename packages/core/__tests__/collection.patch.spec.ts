@@ -37,6 +37,29 @@ function hideAllButId(col: ReturnType<typeof createCollection>, id: number) {
 	})
 }
 
+it('warns once when replacing items without trackBy and still rebuilds the collection', ({
+	onTestFinished,
+}) => {
+	const { batch } = createCollection().extensions
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+	onTestFinished(() => warn.mockRestore())
+
+	batch.items = seed()
+	batch.items = seed()
+	batch.trackBy = undefined
+	batch.items = [...batch.items]
+	batch.items = []
+	batch.items = seed()
+
+	expect(warn).not.toHaveBeenCalled()
+
+	batch.items = batch.items.slice(1)
+	batch.items = batch.items.slice(1)
+
+	expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('trackBy'))
+	expect(batch.items.map((item) => item.id)).toEqual([3])
+})
+
 describe('TPatchCommand — базовое поведение', () => {
 	it('обновляет совпавшие, добавляет новые, удаляет пропавшие', () => {
 		const col = createCollection()

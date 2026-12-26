@@ -1,29 +1,13 @@
-import { getCurrentInstance, inject, ssrContextKey, toRaw, useId } from 'vue'
-import { TPluginMount } from '@soxa-ui/plugins'
+import { getCurrentInstance, inject, toRaw, useId } from 'vue'
 import {
 	createAdapterContext,
 	TCollectionPreparation,
 	collectionPreparationConfig,
 	collectionInitialSourceOf,
 } from '@soxa-ui/setup'
+import { collectionInputs } from './collectionInputs'
 import { LOCALE_KEY } from '../locale/key'
 import { VueElevatorFactory } from '../elevator/factory'
-
-/** Keep the owner and its parts uncommitted when reading an external collection on the server. */
-export function useServerPluginMount(): TPluginMount | undefined {
-	return inject(ssrContextKey, null) !== null ? new TPluginMount() : undefined
-}
-
-/** Pass the same raw controllers to the batch and to each child, including on prop replacement. */
-export function collectionInputs<T extends object>(props: T): T {
-	return new Proxy(props, {
-		get(target, key, receiver) {
-			const value = Reflect.get(target, key, receiver)
-
-			return key === 'items' ? toRaw(value) : value
-		},
-	})
-}
 
 /** Vue's generated Boolean defaults are not explicitly supplied model inputs. */
 function initialAssemblyProps<T extends object>(props: T): T {
@@ -57,32 +41,13 @@ function stripTopLevelProxies<T extends object>(value: T): T {
 }
 
 /**
- * Обёртка над `createAdapterContext` из `@soxa-ui/setup`, единственное место,
- * где Vue-компонентам нужен `toRaw`. Снимает прокси с `ctrl` и со значений
- * верхнего уровня `options` (в частности, `engine` коллекционного контекста)
- * перед тем, как отдать их ядру, которое `vue` не импортирует и о прокси не
- * знает. Имя `engine` обёртке знать не нужно: `toRaw` на значении без прокси
- * ничего не меняет.
+ * Creates an adapter context with the same controller identities in the collection
+ * and its items. The core receives raw controllers and top-level option values,
+ * including an external engine.
  *
- * Цепочка `.use(...)` остаётся на месте вызова, как и раньше — набора
- * расширений по умолчанию обёртка не собирает (см. AGENTS.md, «Vue collection
- * setup»).
- *
- * Здесь же — id монтирования (`mountId`) от `useId`: от него плагины строят
- * `id` частей. Счётчик процесса на сервере общий для всех запросов, и `id` от
- * него расходились бы при гидратации, а `useId` Vue выводит из места
- * компонента в дереве. Обёртку зовёт `setup()` компонента, поэтому у `useId`
- * есть текущий компонент. Id монтирования, заданный опцией явно, остаётся за
- * тем, кто его задал.
- *
- * Там же — локаль поддерева (`locale`): источник ближайшего `LocaleProvider`
- * выше по дереву (`inject`). Провайдера нет — опция не задана, и у набора
- * своя английская. Локаль, заданная опцией явно, тоже остаётся за тем, кто её
- * задал.
- *
- * Сигнатура — сама `createAdapterContext`: своих параметров типа у обёртки
- * нет, контракт контекста выводится из дескриптора там же, где и у остальных
- * адаптеров.
+ * Vue's useId keeps part IDs stable across SSR and hydration. Explicit mount IDs
+ * and locales take precedence over Vue's ID and the nearest LocaleProvider.
+ * The caller installs any extensions on the returned context.
  */
 export const createVueAdapterContext: typeof createAdapterContext = (descriptor, options, config) =>
 	createAdapterContext(
@@ -90,6 +55,7 @@ export const createVueAdapterContext: typeof createAdapterContext = (descriptor,
 		{
 			...options,
 			ctrl: toRaw(options.ctrl),
+			props: options.props && collectionInputs(descriptor, options.props),
 			options:
 				options.options !== undefined ? stripTopLevelProxies(options.options) : undefined,
 			mountId: options.mountId ?? useId(),

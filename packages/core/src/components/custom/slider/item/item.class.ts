@@ -15,7 +15,10 @@ export class TSliderItem
 	}
 
 	constructor(props: Partial<ISliderItemProps> = {}) {
-		super({ ...props, value: props.value ?? [0, 0] })
+		super(props)
+
+		// Each unset interval owns its mutable pair.
+		if (props.value === undefined) this._value = [...TSliderItem.defaultValues.value]
 
 		this._classes.add('so-slider__range', false)
 	}

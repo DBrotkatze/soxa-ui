@@ -938,6 +938,35 @@ describe('Slider collection', () => {
 		expect(commit).toHaveBeenCalledExactlyOnceWith({ oldValue: [0, 30], newValue: [0, 69] })
 		expect(owner.thumbs[2].min).toBe(70)
 	})
+
+	it('applies owner state on insertion, keyed patch and owner changes', () => {
+		const owner = slider({ disabled: true, size: 'lg', variant: 'danger' })
+		const { batch, plain } = createEngineSlider({ owner }).extensions
+		const item = plain.push({ name: 'price', value: [0, 30] })
+
+		expect(item).toMatchObject({ disabled: true, size: 'lg', variant: 'danger' })
+
+		batch.trackBy = (entry) => entry.name
+		batch.patch([
+			{ name: 'price', value: [0, 40], disabled: false, size: 'sm', variant: 'brand' },
+		])
+
+		expect(batch.items[0]).toBe(item)
+		expect(item).toMatchObject({
+			disabled: true,
+			size: 'lg',
+			variant: 'danger',
+			value: [0, 40],
+		})
+
+		owner.disabled = false
+		owner.size = 'xl'
+		owner.variant = undefined
+
+		expect(item).toMatchObject({ disabled: false, size: 'xl', variant: undefined })
+		expect(owner.thumbs.every((thumb) => !thumb.disabled)).toBe(true)
+	})
+
 	it('keeps interval identity on overlap, rescale and removal', () => {
 		const owner = slider({ value: 40, marks: [{ value: 50 }] })
 		const left = new TSliderItem({ value: [30, 0] })
@@ -1077,20 +1106,16 @@ it('does not repeat a keyboard commit when a stationary pointer releases', () =>
 	expect(owner.value).toEqual([0, 31, 70, 100])
 })
 
-it('moves retained interval controllers without removing their contexts', () => {
+it('projects intervals in the order set by plain.move', () => {
 	const owner = slider()
 	const { batch, plain } = createEngineSlider({
 		owner,
-		items: [{ value: [0, 15] }, { value: [20, 40] }, { value: [60, 80] }],
+		items: [{ value: [70, 100] }, { value: [0, 30] }],
 	}).extensions
-	const [left, middle, right] = batch.items
-	const removed: unknown[] = []
-	plain.events.on('item:removed', ({ item }) => removed.push(item))
+	const [right, left] = batch.items
 
-	batch.items = [right, { value: [85, 90] }, left]
+	plain.move(left, 0)
 
-	expect(removed).toEqual([middle])
-	expect(batch.items[0]).toBe(right)
-	expect(batch.items[2]).toBe(left)
-	expect(owner.value).toEqual([60, 80, 85, 90, 90, 90])
+	expect(batch.shown).toEqual([left, right])
+	expect(owner.value).toEqual([0, 30, 70, 100])
 })

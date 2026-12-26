@@ -2,10 +2,10 @@ import {
 	SliderCollectionItemDescriptor,
 	SliderItemDescriptor,
 	TCollectionItemExtension,
+	TSliderRangeExtension,
 } from '@soxa-ui/setup'
 import {
 	createVueAdapterContext,
-	useServerPluginMount,
 	joinBindings,
 	useAdapter,
 	useCollectionAdapter,
@@ -16,16 +16,15 @@ import {
 import BaseSliderItem, { type SliderItemProps } from './base.component'
 
 export function useSetupSliderItem(props: SliderItemProps, { emit }: Pick<SetupContext, 'emit'>) {
-	const adapter = createVueAdapterContext(SliderItemDescriptor(), {
-		ctrl: props.ctrl,
-		pluginMount: useServerPluginMount(),
-		props,
-	})
+	const adapter = createVueAdapterContext(SliderItemDescriptor(), { ctrl: props.ctrl, props })
+
 	const item = createVueAdapterContext(
 		SliderCollectionItemDescriptor(),
 		{ props },
 		{ bundle: adapter.bundle },
-	).use(TCollectionItemExtension, { adapter, elevator: VueElevatorFactory })
+	)
+		.use(TCollectionItemExtension, { adapter, elevator: VueElevatorFactory })
+		.use(TSliderRangeExtension, { elevator: VueElevatorFactory })
 
 	const itemBinding = useCollectionAdapter(item, props, emit)
 	const ownerBinding = useAdapter(adapter, props, emit)

@@ -986,9 +986,11 @@ describe('ref потребителя · серверный рендер', () => 
 	})
 })
 
-/** Таблица из одной строки и одной колонки. */
+const TABLE_ITEMS = [{ data: { id: 1, name: 'Анна' } }]
+
+/** A single row and column stay mounted while the wrapper attributes change. */
 function TableProbe(props: TableProps): ReactNode {
-	return <Table columns={COLUMNS} items={[{ data: { id: 1, name: 'Анна' } }]} {...props} />
+	return <Table columns={COLUMNS} items={TABLE_ITEMS} {...props} />
 }
 
 /** Окно таблицы и `table` в нём. */
