@@ -44,10 +44,8 @@
  * for all mounts would not do: a tab and its panel take the same item's
  * context, and one releasing it would break the other.
  *
- * An item removed from the collection while mounted destroys its context
- * (`TItemContext.destroy`). A markup item leaving on teardown is not a
- * removal: `rendered` of an external `ctrl` stays as it is, and mounted again
- * the item renders.
+ * Removing a mounted markup item hides it because the template still declares it.
+ * Data items leave the rendered list with the engine and can be inserted again.
  *
  * An item inside a markup group (`Menu.Group`, `ListBox.Group` and the like)
  * joins that group: the key lowered by `TItemGroupExtension` goes into the
@@ -122,7 +120,10 @@ export class TCollectionItemExtension {
 
 		// The item was removed from the collection while mounted
 		const removed = (e: TRemoveEvent<object>): void => {
-			if (e.item === item) itemContext?.destroy()
+			if (e.item !== item) return
+
+			if (declared || members?.markup) itemContext?.destroy()
+			else itemContext?.release()
 		}
 
 		context.events.on('attach', () => {

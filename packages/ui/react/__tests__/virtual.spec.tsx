@@ -154,9 +154,10 @@ describe('ListBox в окне', () => {
 	})
 
 	it('`enabled` выключает и включает окно на лету', () => {
+		const rows = items(80)
 		const view = (enabled: boolean) => (
 			<Virtual enabled={enabled}>
-				<ListBox items={items(80)} />
+				<ListBox items={rows} />
 			</Virtual>
 		)
 		const { render } = mount(view(false))

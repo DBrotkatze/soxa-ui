@@ -16,6 +16,9 @@
 import type { IDetachable } from './types'
 
 export class TCollectionMembers {
+	/** A collection has one source for its items. */
+	markup = false
+
 	private readonly _contexts = new Set<IDetachable>()
 	private _detached = false
 

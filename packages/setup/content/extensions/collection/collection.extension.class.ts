@@ -107,6 +107,8 @@ export class TCollectionExtension {
 			const batch = batchOf<object>(engine)
 			const owned = !batch?.items.includes(instance)
 
+			members.markup = owned
+
 			// Mount order seeds the list. Later keyed moves keep the same registration.
 			if (owned) plainOf<object>(engine)?.push(instance)
 

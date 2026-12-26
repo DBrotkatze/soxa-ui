@@ -19,6 +19,7 @@ export class TBatchExtension<TItem extends object>
 {
 	readonly name = 'batch' as const
 
+	private _warnedReplacement = false
 	private _trackBy?: (item: TCollectionEngineItemSource<TItem> | TItem) => unknown
 
 	/**
@@ -82,6 +83,13 @@ export class TBatchExtension<TItem extends object>
 			items.every((item, index) => item === stored[index])
 		) {
 			return
+		}
+
+		if (!this._trackBy && !this._warnedReplacement && stored.length && items.length) {
+			this._warnedReplacement = true
+			console.warn(
+				'[soxa] Replacing items without trackBy rebuilds the collection. Provide trackBy to update existing items by key.',
+			)
 		}
 
 		this.update(items)

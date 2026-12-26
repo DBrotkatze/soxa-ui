@@ -1554,15 +1554,16 @@ describe('подменю', () => {
 	 * своё, с умолчанием меню, и от меню над ним не переходит.
 	 */
 	it('разделители секций подменю — свои: по умолчанию есть, groupSeparators снимает их только у него', async () => {
+		const items = [
+			{ value: 'link', text: 'Ссылка' },
+			{ value: 'mail', text: 'Почта', _: { group: 'send' } },
+		]
 		const view = (separated: boolean | undefined) => (
 			<Menu groupSeparators={false} trigger={trigger}>
 				<Menu.Submenu
 					value="share"
 					text="Поделиться"
-					items={[
-						{ value: 'link', text: 'Ссылка' },
-						{ value: 'mail', text: 'Почта', _: { group: 'send' } },
-					]}
+					items={items}
 					groups={[{ key: 'send', label: 'Отправить' }]}
 					groupSeparators={separated}
 				/>
@@ -1938,8 +1939,12 @@ describe('подменю', () => {
 
 			expect(values()).toEqual(['pdf', 'png'])
 
+			const warn = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
 			rerender(view([{ value: 'export', text: 'Выгрузка', items: [] }]))
 			await nextFrame()
+
+			expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('trackBy'))
+			warn.mockRestore()
 
 			// Новый пункт и новый движок; пункты шаблона — в нём, прежний пуст
 			const row = submenuRow('Выгрузка')
