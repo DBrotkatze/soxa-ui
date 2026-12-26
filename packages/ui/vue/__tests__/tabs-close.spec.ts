@@ -13,8 +13,8 @@
 
 import { describe, it, expect, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { h, nextTick } from 'vue'
-import { createEngineTabs, TTabsItem } from '@soxa-ui/core'
+import { nextTick } from 'vue'
+import { createEngineTabs } from '@soxa-ui/core'
 import { Tabs, TabsItem } from '@soxa-ui/vue'
 
 let wrapper: ReturnType<typeof mount> | null = null
@@ -103,46 +103,24 @@ describe('разметка', () => {
 })
 
 it('hides an explicitly declared initial tab when closed', async () => {
-	const initial = { items: [{ value: 'b', text: 'B' }] }
+	await render(`
+		<Tabs closable :initial="{ items: [{ value: 'b', text: 'B' }] }">
+			<TabsItem :initial="0" />
+		</Tabs>
+	`)
 
-	wrapper = mount(
-		{ render: () => h(Tabs, { initial, closable: true }, () => h(TabsItem, { initial: 0 })) },
-		{ attachTo: document.body },
-	)
-
-	await nextTick()
 	closeOf('B').click()
 	await nextTick()
 
 	expect(tabs()).toHaveLength(0)
-})
-
-it('shows the same data controller again after closing it', async () => {
-	const engine = createEngineTabs()
-	const item = new TTabsItem({ value: 'b', text: 'B' })
-
-	wrapper = mount(
-		{ render: () => h(Tabs, { engine, closable: true, items: [item] }) },
-		{ attachTo: document.body },
-	)
-
-	await nextTick()
-	closeOf('B').click()
-	await nextTick()
-
-	expect(tabs()).toHaveLength(0)
-	expect(item.rendered).toBe(true)
-
-	engine.extensions.plain.push(item)
-	await nextTick()
-
-	expect(tabs().map((tab) => tab.textContent?.trim())).toEqual(['B'])
 })
 
 describe('кнопка ведёт себя как раньше', () => {
-	it('клик закрывает таб и не активирует его', async () => {
+	it('closes an inactive tab and shows it again on reinsertion', async () => {
+		const engine = createEngineTabs()
 		wrapper = mount(Tabs, {
 			props: {
+				engine,
 				closable: true,
 				items: [
 					{ value: 'a', text: 'A', _: { active: true } },
@@ -155,6 +133,7 @@ describe('кнопка ведёт себя как раньше', () => {
 
 		await nextTick()
 
+		const closed = engine.extensions.batch.items[1]
 		closeOf('B').click()
 		await nextTick()
 
@@ -162,6 +141,11 @@ describe('кнопка ведёт себя как раньше', () => {
 		// бы активность соседу — «C»
 		expect(tabs().map((tab) => tab.textContent?.trim())).toEqual(['A', 'C'])
 		expect(item('A').querySelector('[role="tab"]')?.getAttribute('aria-selected')).toBe('true')
+
+		engine.extensions.plain.push(closed)
+		await nextTick()
+
+		expect(tabs().map((tab) => tab.textContent?.trim())).toEqual(['A', 'C', 'B'])
 	})
 
 	it('размер кнопки — размер таба: от него считается кегль иконки', async () => {

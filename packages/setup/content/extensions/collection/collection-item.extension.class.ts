@@ -122,7 +122,7 @@ export class TCollectionItemExtension {
 		const removed = (e: TRemoveEvent<object>): void => {
 			if (e.item !== item) return
 
-			if (declared || members?.markup.has(item)) itemContext?.destroy()
+			if (declared || members?.markup) itemContext?.destroy()
 			else itemContext?.release()
 		}
 

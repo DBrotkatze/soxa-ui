@@ -16,8 +16,8 @@
 import type { IDetachable } from './types'
 
 export class TCollectionMembers {
-	/** Only items inserted by a live markup registration need hiding on removal. */
-	readonly markup = new WeakSet<object>()
+	/** A collection has one source for its items. */
+	markup = false
 
 	private readonly _contexts = new Set<IDetachable>()
 	private _detached = false
