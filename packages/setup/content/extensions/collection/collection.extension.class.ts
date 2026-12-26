@@ -108,7 +108,10 @@ export class TCollectionExtension {
 			const owned = !batch?.items.includes(instance)
 
 			// Mount order seeds the list. Later keyed moves keep the same registration.
-			if (owned) plainOf<object>(engine)?.push(instance)
+			if (owned) {
+				members.markup.add(instance)
+				plainOf<object>(engine)?.push(instance)
+			}
 
 			const release = owned ? batch?.hold(instance) : undefined
 			const untrack = owned && bundle ? bundles?.trackMarkup(bundle, instance) : undefined
@@ -127,6 +130,8 @@ export class TCollectionExtension {
 					if (bundle) bundles?.release(bundle, instance)
 					return
 				}
+
+				members.markup.delete(instance)
 
 				// Removal emits item:removed and the registry drops the entry.
 				if (context.instance.removeMarkup)

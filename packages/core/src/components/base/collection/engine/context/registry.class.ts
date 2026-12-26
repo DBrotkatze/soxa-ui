@@ -57,17 +57,14 @@ export class TItemContextRegistry<
 	}
 
 	/**
-	 * Очистить кеш контекста элемента и вызвать `destroy()` у него.
-	 * Вызывается при удалении элемента из коллекции: адаптеры отписываются от
-	 * расширений, элемент получает `rendered = false` (см. `TItemContext.destroy`).
+	 * Release the registry's adapters. The mounted item owns its rendering state.
 	 * @internal
-	 * @param item — элемент коллекции, для которого нужно очистить контекст
 	 */
 	destroy(item: TItem): void {
 		const context = this._contexts.get(item)
 
 		if (context) {
-			context.destroy()
+			context.release()
 			this._contexts.delete(item)
 		}
 	}

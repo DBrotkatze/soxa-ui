@@ -13,7 +13,8 @@
 
 import { describe, it, expect, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
+import { createEngineTabs, TTabsItem } from '@soxa-ui/core'
 import { Tabs, TabsItem } from '@soxa-ui/vue'
 
 let wrapper: ReturnType<typeof mount> | null = null
@@ -99,6 +100,43 @@ describe('разметка', () => {
 		expect(document.querySelector('.so-tabs-item__close')).toBeNull()
 		expect(item('A').children).toHaveLength(1)
 	})
+})
+
+it('hides an explicitly declared initial tab when closed', async () => {
+	const initial = { items: [{ value: 'b', text: 'B' }] }
+
+	wrapper = mount(
+		{ render: () => h(Tabs, { initial, closable: true }, () => h(TabsItem, { initial: 0 })) },
+		{ attachTo: document.body },
+	)
+
+	await nextTick()
+	closeOf('B').click()
+	await nextTick()
+
+	expect(tabs()).toHaveLength(0)
+})
+
+it('shows the same data controller again after closing it', async () => {
+	const engine = createEngineTabs()
+	const item = new TTabsItem({ value: 'b', text: 'B' })
+
+	wrapper = mount(
+		{ render: () => h(Tabs, { engine, closable: true, items: [item] }) },
+		{ attachTo: document.body },
+	)
+
+	await nextTick()
+	closeOf('B').click()
+	await nextTick()
+
+	expect(tabs()).toHaveLength(0)
+	expect(item.rendered).toBe(true)
+
+	engine.extensions.plain.push(item)
+	await nextTick()
+
+	expect(tabs().map((tab) => tab.textContent?.trim())).toEqual(['B'])
 })
 
 describe('кнопка ведёт себя как раньше', () => {
