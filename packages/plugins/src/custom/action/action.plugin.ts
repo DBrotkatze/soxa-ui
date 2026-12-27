@@ -72,6 +72,8 @@ export class TActionPlugin extends TBasePlugin<any, TActionPluginEvents> {
 	private _waiting: (() => void) | null = null
 	/** Пробел нажат на корне: клик — когда его отпустят, как у `<button>`. */
 	private _spaceDown = false
+	/** Optional sibling predicate marking targets outside the root that stay within this control. */
+	private _focusZone: ((target: EventTarget | null) => boolean) | null = null
 
 	override install(ctx: IPluginContext, options?: IActionPluginOptions): void {
 		super.install(ctx, options)
@@ -106,10 +108,32 @@ export class TActionPlugin extends TBasePlugin<any, TActionPluginEvents> {
 		this._bindClick(null)
 		this._detach()
 
+		this._focusZone = null
 		this._instance = null
 		this._ctx = null
 
 		super.destroy()
+	}
+
+	/**
+	 * Registers an external focus zone (such as an own teleported panel) that
+	 * keeps the control focused when focus moves from the host root into it.
+	 *
+	 * @returns Cleanup function removing this zone predicate.
+	 */
+	setFocusZone(contains: (target: EventTarget | null) => boolean): () => void {
+		this._focusZone = contains
+
+		return () => {
+			if (this._focusZone === contains) this._focusZone = null
+		}
+	}
+
+	/** Updates focus state from an external focus zone, emitting `blur` when leaving. */
+	reportZoneFocus(focused: boolean, event?: FocusEvent): void {
+		if (!focused && event) this.events.emit('blur', event)
+
+		this._writeFocused(focused)
 	}
 
 	/** Корневой элемент контрола. Появляется только после монтирования. */
@@ -291,6 +315,8 @@ export class TActionPlugin extends TBasePlugin<any, TActionPluginEvents> {
 	private readonly _onFocusOut = (event: FocusEvent): void => {
 		// Пробел, отпущенный после ухода фокуса, корень не нажимает
 		if (event.target === this._element) this._spaceDown = false
+
+		if (this._focusZone?.(event.relatedTarget)) return
 
 		this.events.emit('blur', event)
 		this._writeFocused(false)

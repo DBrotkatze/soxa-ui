@@ -926,7 +926,7 @@ function panelFor(owner: Element, selector: string, index: number): HTMLElement 
 	return panel
 }
 
-function trackFocusListeners(target: Element): { active: () => number; restore: () => void } {
+function trackFocusListeners(target: EventTarget): { active: () => number; restore: () => void } {
 	const active = new Map<string, Set<EventListenerOrEventListenerObject>>()
 	const origAdd = target.addEventListener.bind(target)
 	const origRemove = target.removeEventListener.bind(target)
@@ -1439,7 +1439,7 @@ describe('portal panel blur', () => {
 			By.directive(ValueAccessorDirective),
 		).nativeElement
 		const panel = findOwnPanel(controlHost)
-		const tracker = trackFocusListeners(panel)
+		const tracker = trackFocusListeners(document)
 		const touchedSpy = vi.spyOn(host.control, 'markAsTouched')
 
 		try {

@@ -19,6 +19,7 @@ import { defineComponent, defineDescriptor, defineType } from '../../../../prote
 import { TMenuPopoverItem } from '@soxa-ui/core'
 import { MenuItemDescriptor } from './item.descriptor'
 import {
+	ActionPanelPluginDescriptor,
 	DismissPluginDescriptor,
 	IdPluginDescriptor,
 	MenuPopoverItemFocusPluginDescriptor,
@@ -79,6 +80,8 @@ export const MenuPopoverItemDescriptor = defineDescriptor(() =>
 			// открытая наведением, оставляет его на строке. После dismiss: берёт
 			// у него панель и `dismiss`
 			MenuPopoverItemFocusPluginDescriptor,
+			// Extend Action's focus boundary to the teleported panel after focus restoration.
+			ActionPanelPluginDescriptor,
 			// Стрелка к концу строки открывает панель, а в открытую ведёт фокус.
 			// После модели фокуса: берёт её при установке
 			MenuPopoverItemKeyboardPluginDescriptor,

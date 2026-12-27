@@ -175,6 +175,25 @@ export class TDismissPlugin extends TBasePlugin<any, TDismissPluginEvents> {
 	}
 
 	/**
+	 * Whether `target` lies inside this instance's own teleported panel
+	 * (outside the host root, marked with `ownerAttribute`).
+	 */
+	isInPanel(target: EventTarget | null): boolean {
+		if (!this._ownerMark) return false
+
+		const el =
+			target instanceof Element
+				? target
+				: target instanceof Node
+					? target.parentElement
+					: null
+
+		return (
+			el !== null && !this._element?.contains(el) && el.closest(this._panelSelector) !== null
+		)
+	}
+
+	/**
 	 * Пришлось ли нажатие или фокус внутрь владельца, его панели или слоя выше
 	 * неё — панели, открытой поверх своей (см. шапку). Правило слоёв общее с
 	 * `THideOutsidePlugin`, поэтому живёт в утилитах (`isAboveLayer`).

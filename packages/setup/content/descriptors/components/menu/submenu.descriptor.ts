@@ -22,6 +22,7 @@ import type { IMenuItem } from '@soxa-ui/core'
 import { TMenuSubmenuKeyboardPlugin } from '@soxa-ui/plugins'
 import { MenuItemDescriptor } from './item.descriptor'
 import {
+	ActionPanelPluginDescriptor,
 	CollectionBundlesPluginDescriptor,
 	CollectionElementsPluginDescriptor,
 	DismissPluginDescriptor,
@@ -141,6 +142,8 @@ export const MenuSubmenuDescriptor = defineDescriptor(() =>
 			// Фокус при открытии и закрытии уровня, Escape и Tab. После dismiss и
 			// клавиатуры: берёт у них панель, `dismiss` и строку подсвеченного
 			MenuSubmenuFocusPluginDescriptor,
+			// Extend Action's focus boundary to the teleported submenu panel after focus restoration.
+			ActionPanelPluginDescriptor,
 			// `id` и ссылки «пункт ↔ подменю»; `id` строки — проп `id` или от
 			// монтирования
 			IdPluginDescriptor,
