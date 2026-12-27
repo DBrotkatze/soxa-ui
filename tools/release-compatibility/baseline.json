@@ -9,9 +9,9 @@
     },
     {
       "name": "@soxa-ui/cli",
-      "version": "0.0.3",
-      "integrity": "sha512-d+gVaX3ZYaNkuNOnXxf3nU6xd8IFZ2RU3p162SIq9WeVdGRFr5UvQLahH8Ulk+l8Wh5Aoid6FuUCW7ddwbumhQ==",
-      "tarball": "https://registry.npmjs.org/@soxa-ui/cli/-/cli-0.0.3.tgz"
+      "version": "0.0.4",
+      "integrity": "sha512-T6WLS1zKSVqRBzZQTjq2ob7I3EM+S8iumEtqVLk5+NcwLxpOuy4PeAel4s2I0thV4Vnxkp/6zN/GTvrZ/kaxjw==",
+      "tarball": "https://registry.npmjs.org/@soxa-ui/cli/-/cli-0.0.4.tgz"
     },
     {
       "name": "@soxa-ui/core",
@@ -33,9 +33,9 @@
     },
     {
       "name": "@soxa-ui/mcp",
-      "version": "0.0.3",
-      "integrity": "sha512-FFAsEUroM2+eUkW6zutXpoNH1WRgDz9l2LHBdq6N0Tn3XiPXfqiu0jm4/fC8l5KWZyrXYb3K1gAbGAcT5pn1Cw==",
-      "tarball": "https://registry.npmjs.org/@soxa-ui/mcp/-/mcp-0.0.3.tgz"
+      "version": "0.0.4",
+      "integrity": "sha512-g40vvg+hCa3gIyDqSq3DZivYGB7+2OSxlzaU8V9EMwNAy7U/IqIDqKZck0tF/9VlDB0J5lmUn5KFQWgAg3DIGQ==",
+      "tarball": "https://registry.npmjs.org/@soxa-ui/mcp/-/mcp-0.0.4.tgz"
     },
     {
       "name": "@soxa-ui/plugins",
