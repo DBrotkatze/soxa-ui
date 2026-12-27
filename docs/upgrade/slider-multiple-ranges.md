@@ -5,10 +5,8 @@
 Existing sliders keep their current behavior. Use the collection API when
 each interval needs its own value, form name or disabled state.
 
-Existing `ICollectionInitialSource` declarations for Tabs, Tags and Stepper
-continue to work. To check scalar keys in a shared declaration, use
-`ICollectionInitialSource<string | number>`. The new Slider input infers
-interval pairs automatically. See [initial collections](../ssr-collections.md).
+Slider infers interval pairs from its item type. If you also use Tabs, Tags
+or Stepper, check [the migration for scalar item keys](./collection-initial.md).
 
 ## Before
 

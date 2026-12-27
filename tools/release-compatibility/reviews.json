@@ -43,12 +43,12 @@
       "2097abcab8d0299de2b05584cb255703682ae7a01b10ee52598f2041e19d837c",
       "0d6ce7db4664a699c5aa8a05badf7907649cfb4442d1ffe3389d96df5ab0362b",
       "04db350eeac77ae56f989197699a9c1e49424987b248467d7d449bc93f74912e",
-      "d23c4c9868523d5ec4fc0b2f8cc8c087558586a23785064a57e262bf13542923",
-      "89614d415d95b8484504bb0cb978540aad1c58e16d4e2663704982387fb87e2e",
-      "75eccea2fd2d0876004e4603a8061b256527e12d0c7901475c614820d79a4a91",
-      "80725641a40c15e98a6b79224bcfd0439719f3ef8bbdbbd35a1f50c9877fcf2e",
-      "d8266aeabf16887b61a940c863bc39922eb86d29f10bdccaf674191e615bde56",
-      "1367d7674fdaa6aaed484ce3ce12deae991c7738d872b89c31fe2819f2ddfa2c"
+      "e1856bb8f86c7691f6a802738a8ca2576d213fd7dc0e15fc90cf92135841d2d7",
+      "900af3e7b2250215df39f848dfd6d5e8a272ce59b046c68455e759a974f1b70a",
+      "524487656ac24bd2e85d6c99453a85c1924a0907b760f97fe6b2973a7c997d83",
+      "af256ff2488f992c863953c8668d73e6654fbecde7af27228a32d5e0d35f1375",
+      "08975fd3a37dd9e7c47f7352685f00c841c728f4b238beaf480feea7bbc34f25",
+      "7fd27f983b572a5881a7d4936a03b8a5c1904362c7fbe8a87dd07dab3b3d7a3c"
     ]
   },
   {
@@ -58,45 +58,59 @@
     "reason": "Slider adds collection inputs and a default slot while retaining the mark and thumb slots, outer rangeStyle and value bindings. The origin documentation was translated. The new initial prop accepts interval pairs. Panel keys remain scalar.",
     "guide": "docs/upgrade/slider-multiple-ranges.md",
     "changes": [
-      "83cca0ec86786ff4f28ab1e44223d1cf855febf6c06b49419864d8d85de8e336",
       "662918862479cd697d13c5e47e89e0dbcee07396cc5a17e684617e5f293fefd2",
-      "f1c0115fb24530ef6b83139dab71880f9114b5ff37c4812fdd59b708862af2bc"
+      "f1c0115fb24530ef6b83139dab71880f9114b5ff37c4812fdd59b708862af2bc",
+      "9f4cf93ee8047840cad2202e14f1b8828ea82351517ba49995037d58c31a702e"
     ]
   },
   {
     "id": "collection-initial-value-type",
     "baseline": "6292be752d56ea84854ae4669380a07878020b4d06796b1f2ea51808bf669aa1",
     "impact": "compatible",
-    "reason": "ICollectionInitialSource defaults to unknown and retains the original readonly item records. Existing declarations and metadata spell out that default. The two plugin declarations import IPluginDefinition by name. Typed sources can opt into value checking, and only the new Slider initial input infers pairs automatically.",
-    "guide": "docs/upgrade/slider-multiple-ranges.md",
+    "reason": "ICollectionInitialSource defaults to unknown and retains the original readonly item records. A plugin without an owner keeps that default. The shared inference types now bind inputs and outputs to component props, preserving the original order of inherited members and the declared events and installation options.",
+    "guide": "docs/upgrade/collection-initial.md",
     "changes": [
       "9a2244b16f2a224af63a8a6ca8e1dc241e345d26b1e3ac1cbb029f7baa8cb147",
-      "65df88642c7a18d79dc2fac69b89de8ba022e29cdf2c2bedcc20e6278834ee1e",
-      "6519d251be7de3f92fac9c1c7d3d477ee0c6f401b3dc45c34d6ab07cc02f3a23",
-      "77c1fb8a1ec4ef6d9bb9d7e98ce3191a9beb44d2ae0996068166f02113629d6c",
-      "d5f02039d604dfef86ab71a0eb360d037ab315830ff789bf59e65b07b2749cd0",
-      "49605cd93f65da056e64a7d0be0eb60f466961da76d47998dfdb77b9d8e63890",
-      "1dbda5ecc81fec7f0bc68179c15e11e1ff862b4470cfc8fcbb6612c1a713b0aa",
-      "0354412cc8c812167427736ffaaae628894c57166723993ec976afecaf1199d8",
-      "40ed9ad9ae3d747377d8d663048c5d9e4551e1fb6f7e3cf51429ec631215bc45",
-      "b4fec12887abebd013c811053acb735700297076f2c2bf1a007e6eaf1886974a",
-      "2e69d511b6a3f2dea2ac92211a839b9808d77d5e11d8aec17c3830ed6e8323de",
-      "7e9cc9483286784e564ee87e9e3468b3045cf47d4450b0f38286826331e40f45",
-      "b444e2508843e995e98d72c6d507fa19139f723178a029c9047b223fbec42bd1",
-      "ad754f9e7d41a861936131129ab93116b8b138246284fd80d367f0d1d934e4ac",
-      "5f0bea263a6079e8c4004b3394960f90451ae87d103df36021fa6f518b3216f4",
-      "7cf8d631ddd805e3e7479604ce06c3c76c4019f00a9f0c553b35c8e2902b804a",
-      "34fc93ebc4b4078076c87a17823b543be0f0058108d5d276984fb9084ee46047",
-      "d1134f22d4136f78ed47712a4e16e3998343134143507b4f4f2c0ca8eae05775",
-      "bfee5fed01aa65db4678c24719c011fa759ec38c34d37a9f75a9398a008341df",
-      "807aa4584bb1053b6d8a1c08ebee18aaa4e3861c5a67bd0f956b4942ee7290b3",
-      "95b2b0bea57bea7425e9a7401669cf06a13f776ec151365757cfeb027a7862ef",
-      "8fa6f811e758599bdc1044b98ddc5913d3f35e2fe46086da7e090bbfc44cc660",
-      "5f445a18088ac76988a1bea263bdbd6640c32f1a9c4341a75aeb4280b3e85537",
-      "07ee4890535eb3aff385ee8cc3f15222682bafaadf1db33de2a1ee4cd128836d",
-      "02fafb21b3d8139493a94abf807fa97b9485832c9a6205cb64e258bfee94d283",
-      "c6eeb76fcd8bba44eb7e863f0505fe477bd385ad79854849c80ff2086b8f95de",
-      "f3745d1c766610087c526fd0474ceca1a8d7e3951596d21e21b0d78cb4a8deeb"
+      "70c874c5a7b9bfe8541d6056fdb4e820898e2c906cdb1f9ac9d9ca7c76ea57df",
+      "3f1254cb9746b323cd967ad8e55f827bb66506f1a8abd6979a0e8cae2c4d4009",
+      "32df10ec74896b59fb606c8a5845d0ab800c9ca2df0b735da81911ba6f0902e2",
+      "a60012a7f8649b31ba39cc973ea9a1fdd3040cbb122d4acc1fd33f3236192e6c",
+      "85cce2d6d5d774f4672b6e880fedd76cf2403855a976bf90e3ddd40be4f6cc2c",
+      "b4fec12887abebd013c811053acb735700297076f2c2bf1a007e6eaf1886974a"
+    ]
+  },
+  {
+    "id": "collection-initial-scalar-keys",
+    "baseline": "6292be752d56ea84854ae4669380a07878020b4d06796b1f2ea51808bf669aa1",
+    "impact": "breaking",
+    "approvedMinorVersion": "1.5.0",
+    "changeset": "initial-collection-keys",
+    "reason": "Tabs, Tags and Stepper now check string or number keys in initial item declarations. Callers with explicit unknown keys must narrow them first. The same types appear in the embedded Tabs and Tags declarations in Vue CodeBlock and Select.",
+    "guide": "docs/upgrade/collection-initial.md",
+    "changes": [
+      "2d5404410114061dc166a05d3f8628680d574af0ccfbfcceb36439bcff9e941a",
+      "9e4acc127d349dc342d6ca1909792f636fc1d381abbf530186ab7ed2522ff4a5",
+      "73783f6a7d5e64652bd22df02f95f9683da44b3244c156d81951e22660c837bd",
+      "e0de971a8269c7adc6ce75ef246a01b193118e16da8a43541f22f57093d43db8",
+      "8b44036c6b69c7542875266718c71af88ed9b84ec439e2007f9bdcc0b4f32a4a",
+      "6229a1053261ebc013a9cfefe7a451210df7f056d221fe5130b3653aa012632a",
+      "2e6bb473b7e7bd8f25a97b9613aa415d74f7bc0e2d0a2a5a8f165f5e6a4d03ac",
+      "f012c4d04fba9c1c006841d58f4567ace7d9c4c9331b19d1d861d13d7b0ca2fa",
+      "d6425c287c4ff8f871dbd2717b79386b90838148534af03bf2f88524211e2b0d",
+      "9d9328496f05e1e7de8d277ccc5f9f6cc78d4da6875f12511209d01a36390c32",
+      "3992f0116a2aec829a6a718c742bfcb4998b80fb190917e6781e2ce7e06019be",
+      "56fb29b5464ff13060a57b6facb84800438dd21560e80f3d26583fdccbf4f67d",
+      "469fd1f03c173923d2002c2e046d23325681231c296b60d9ede8b1af7696a7b6",
+      "b8c0076a047474232a3421b0e3ada99f445e7f3e6cb2ea403d80f1d1a788e5f5",
+      "e8b085072dc6bb571a50034c24bd0381fac840303ac45c59c25a755a22ceba77",
+      "7df87d3f3b9c344018c235ce270334a9e264732dd09e70e1aa413440c4681342",
+      "ece190bbc6589d08bf0efa6e2ab651cd6ee8d8f97a2ceec1ac9b109df2adfde2",
+      "a20904a48f57d909b2b7452b83cb1d2ff721b54cca449b00788f15fb59eb41fa",
+      "c0315ffc354ae0adc849e68d7ff64f122921dabd4a34542343fa16c1f651b23a",
+      "5433b9e0186fc943c4869139bb66f65827a0b64d794d5e354d4d326d475d573c",
+      "d9998da72e58ba2bcad5df9d2c2d14e63eb055d79bad99032aea7abc1230d07d",
+      "5a9e9be469aafe2fbd8346f6abddddac4ae98ad95ebb8ab026b39463ca9f9607",
+      "7a4d05eaf54a4318355989bca51fa5775a8c0f40883d364678a9b11fe776c3a4"
     ]
   }
 ]

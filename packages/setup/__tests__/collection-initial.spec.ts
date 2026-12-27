@@ -9,6 +9,8 @@ import {
 	TCollectionExtension,
 	TCollectionItemExtension,
 	SliderDescriptor,
+	StepperDescriptor,
+	TagsDescriptor,
 	type DescriptorAllProps,
 	type ICollectionInitialSource,
 	TabsDescriptor,
@@ -48,7 +50,6 @@ function tabs(initial: unknown) {
 describe('collection initial source', () => {
 	it('infers item values from the owner while preserving shared declarations and scalar panels', () => {
 		type SliderSource = NonNullable<DescriptorAllProps<typeof SliderDescriptor>['initial']>
-		type TabsSource = NonNullable<DescriptorAllProps<typeof TabsDescriptor>['initial']>
 
 		const source = { items: [{ value: [0, 30], name: 'first' }] } satisfies SliderSource
 
@@ -60,11 +61,25 @@ describe('collection initial source', () => {
 			string | number | undefined
 		>()
 
-		type ScalarSource = ICollectionInitialSource<string | number>
-		expectTypeOf<ScalarSource['items'][number]['value']>().toEqualTypeOf<
-			string | number | undefined
+		expectTypeOf<{ items: { value: [number] }[] }>().not.toExtend<SliderSource>()
+		expectTypeOf<{ items: { value: string }[] }>().not.toExtend<SliderSource>()
+	})
+
+	it('infers scalar keys for every collection with scalar item values', () => {
+		type TabsSource = NonNullable<DescriptorAllProps<typeof TabsDescriptor>['initial']>
+		type TagsSource = NonNullable<DescriptorAllProps<typeof TagsDescriptor>['initial']>
+		type StepperSource = NonNullable<DescriptorAllProps<typeof StepperDescriptor>['initial']>
+		type ScalarKey = string | number | undefined
+
+		expectTypeOf<TabsSource['items'][number]['value']>().toEqualTypeOf<ScalarKey>()
+		expectTypeOf<TagsSource['items'][number]['value']>().toEqualTypeOf<ScalarKey>()
+		expectTypeOf<StepperSource['items'][number]['value']>().toEqualTypeOf<ScalarKey>()
+		expectTypeOf<ICollectionInitialSource<string | number>>().toExtend<
+			TabsSource & TagsSource & StepperSource
 		>()
-		expectTypeOf<TabsSource>().toEqualTypeOf<ICollectionInitialSource>()
+		expectTypeOf<{ items: { value: unknown }[] }>().not.toExtend<
+			TabsSource | TagsSource | StepperSource
+		>()
 	})
 
 	it('materializes through the existing factory, batch and metadata channels once', () => {

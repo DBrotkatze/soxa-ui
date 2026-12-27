@@ -4,7 +4,8 @@ Tabs, Tags, Stepper and Slider can receive their initial collection as plain
 data through `initial`. The server can read the entire collection before it
 serializes the first child. Use the same declaration for the first client render.
 
-Tabs, Tags and Stepper use string or number keys. Panel keys are always
+TypeScript checks [string or number keys](upgrade/collection-initial.md) for
+Tabs, Tags and Stepper. Panel keys are always
 strings or numbers. For [Slider intervals](upgrade/slider-multiple-ranges.md),
 TypeScript infers a pair of numbers from the component's `initial` prop.
 

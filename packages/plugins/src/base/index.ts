@@ -2,6 +2,8 @@ export type {
 	IListenable,
 	IPlugin,
 	IPluginContext,
+	IPluginOwner,
+	TPluginOwnerProps,
 	IPluginConstructor,
 	IPluginBundle,
 	TPluginBundleEvents,

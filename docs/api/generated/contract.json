@@ -43706,7 +43706,7 @@
         {
           "name": "initial",
           "canonicalName": "initial",
-          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource | undefined",
+          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource<import(\"@soxa-ui/core\").TSliderInterval> | undefined",
           "required": false,
           "hasDefault": true,
           "default": "undefined"
@@ -47246,7 +47246,7 @@
         {
           "name": "initial",
           "canonicalName": "initial",
-          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource | undefined",
+          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource<string | number> | undefined",
           "required": false,
           "hasDefault": true,
           "default": "undefined"
@@ -51958,7 +51958,7 @@
         {
           "name": "initial",
           "canonicalName": "initial",
-          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource | undefined",
+          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource<string | number> | undefined",
           "required": false,
           "hasDefault": true,
           "default": "undefined"
@@ -53732,7 +53732,7 @@
         {
           "name": "initial",
           "canonicalName": "initial",
-          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource | undefined",
+          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource<string | number> | undefined",
           "required": false,
           "hasDefault": true,
           "default": "undefined"
@@ -60699,7 +60699,7 @@
         {
           "name": "initial",
           "canonicalName": "initial",
-          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource | undefined",
+          "type": "import(\"@soxa-ui/setup\").ICollectionInitialSource<unknown> | undefined",
           "required": false,
           "hasDefault": true,
           "default": "undefined"

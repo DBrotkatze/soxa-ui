@@ -1,5 +1,5 @@
 import { TBasePlugin } from '../../base'
-import type { IPluginContext } from '../../base'
+import type { IPluginContext, TPluginOwnerProps } from '../../base'
 
 /** Untyped sources retain the original record shape for callers sharing a declaration. */
 type TInitialItem<TValue> = Readonly<Record<string, unknown>> &
@@ -16,10 +16,14 @@ export interface ICollectionInitialPanel {
 	readonly id?: string
 }
 
+/** Both plain item props and models carry the value accepted by the collection. */
+type TItemValue<TPlugin> =
+	TPluginOwnerProps<TPlugin> extends { items?: readonly { value?: infer V }[] } ? V : unknown
+
 /** Descriptor carriers consume initial input without exposing it as DOM or core state. */
 export class TCollectionInitialPlugin extends TBasePlugin {
 	static defaultValues = { initial: undefined }
-	initial: ICollectionInitialSource | undefined
+	initial: ICollectionInitialSource<TItemValue<this>> | undefined
 }
 
 /** Retains a prepared part's declaration separately from the shared model's live state. */

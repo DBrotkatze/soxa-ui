@@ -19,11 +19,11 @@ import {
 import {
 	ActionPluginDescriptor,
 	CollectionBundlesPluginDescriptor,
+	CollectionInitialPluginDescriptor,
 	CollectionInitialPartPluginDescriptor,
 	SlideKeyboardPluginDescriptor,
 	SlidePointerPluginDescriptor,
 } from '../plugins'
-import { collectionInitialFor } from '../plugins/collection-initial.plugin'
 import { CollectionDescriptor } from './collection'
 import { OWNER_STYLE_PROPS } from './stylable.descriptor'
 import { ValueControlDescriptor } from './value-control.descriptor'
@@ -158,7 +158,7 @@ export const SliderDescriptor = defineDescriptor(() =>
 		},
 
 		plugins: [
-			collectionInitialFor<TSliderItem>(),
+			CollectionInitialPluginDescriptor,
 			CollectionBundlesPluginDescriptor,
 			// The first interval may be disabled while later thumbs still accept focus.
 			ActionPluginDescriptor.with({
