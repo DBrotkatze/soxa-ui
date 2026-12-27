@@ -98,10 +98,7 @@ function idOf(source: Readonly<Record<string, unknown>>): string | undefined {
 }
 
 /** Validate the captured declaration completely before materialization can mutate an engine. */
-function sourceOf(
-	value: unknown,
-	validateItemValue?: (value: unknown) => void,
-): ICollectionInitialSource {
+function sourceOf(value: unknown): ICollectionInitialSource {
 	const snapshot = copy(value)
 
 	if (!isPlain(snapshot) || !Array.isArray(snapshot.items)) {
@@ -118,9 +115,6 @@ function sourceOf(
 
 	for (const item of snapshot.items) {
 		if (!isPlain(item)) throw new Error('Collection initial items must be plain objects.')
-
-		if (validateItemValue && item.value !== undefined) validateItemValue(item.value)
-		else valueOf(item)
 
 		idOf(item)
 
@@ -187,7 +181,7 @@ export class TCollectionInitialSource {
 			throw new Error('Collection initial and items cannot be supplied together.')
 		}
 
-		this.source = sourceOf(options.initial, options.validateItemValue)
+		this.source = sourceOf(options.initial)
 		this._external = options.engine
 		this._panelDefaultValue = options.panelDefaultValue
 

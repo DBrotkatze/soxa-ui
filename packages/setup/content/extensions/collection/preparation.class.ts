@@ -36,15 +36,11 @@ export class TCollectionPreparationLifetime {
 		index: number,
 		props: object,
 		panelDefaultValue?: string | number,
-		validateItemValue?: (value: unknown) => void,
 	): TCollectionInitialSource | undefined {
 		const sources = (this._sources ??= new Map())
 
 		if (!sources.has(index)) {
-			sources.set(
-				index,
-				createCollectionInitialSource(props, panelDefaultValue, validateItemValue),
-			)
+			sources.set(index, createCollectionInitialSource(props, panelDefaultValue))
 		}
 
 		return sources.get(index)
@@ -139,13 +135,9 @@ export class TCollectionPreparation implements IAdapterPreparation {
 					? defaultValue
 					: undefined
 
-			const check: unknown = owner.options && Reflect.get(owner.options, 'validateItemValue')
-			const validate =
-				typeof check === 'function' ? (value: unknown) => check(value) : undefined
-			const props = options.props ?? {}
 			const source = this._lifetime
-				? this._lifetime.get(this._ownerIndex++, props, panelDefault, validate)
-				: createCollectionInitialSource(props, panelDefault, validate)
+				? this._lifetime.get(this._ownerIndex++, options.props ?? {}, panelDefault)
+				: createCollectionInitialSource(options.props ?? {}, panelDefault)
 
 			return {
 				options: collectionInitialOwnerOptions(options, source),

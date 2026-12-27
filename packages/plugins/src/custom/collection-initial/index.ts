@@ -1,9 +1,13 @@
 import { TBasePlugin } from '../../base'
 import type { IPluginContext } from '../../base'
 
-/** Serializable owner declaration, retained once by the native mount. */
-export interface ICollectionInitialSource {
-	readonly items: readonly Readonly<Record<string, unknown>>[]
+/** Untyped sources retain the original record shape for callers sharing a declaration. */
+type TInitialItem<TValue> = Readonly<Record<string, unknown>> &
+	(unknown extends TValue ? object : { readonly value?: Readonly<TValue> })
+
+/** A mount captures the item values once. Panel keys always remain scalar. */
+export interface ICollectionInitialSource<TValue = unknown> {
+	readonly items: readonly TInitialItem<TValue>[]
 	readonly panels?: readonly ICollectionInitialPanel[]
 }
 

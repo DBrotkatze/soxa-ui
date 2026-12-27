@@ -5,6 +5,11 @@
 Existing sliders keep their current behavior. Use the collection API when
 each interval needs its own value, form name or disabled state.
 
+Existing `ICollectionInitialSource` declarations for Tabs, Tags and Stepper
+continue to work. To check scalar keys in a shared declaration, use
+`ICollectionInitialSource<string | number>`. The new Slider input infers
+interval pairs automatically. See [initial collections](../ssr-collections.md).
+
 ## Before
 
 A flat `value` of `[0, 30, 70, 100]` gives four thumbs and one continuous
@@ -43,6 +48,24 @@ Use `createEngineSlider({ items })` and pass the resulting `engine` to reuse
 controllers across mounts. For server rendering, use `items` or prepare
 declarative items with `:initial="{ items }"` on the owner and `:initial="index"`
 on each child.
+
+For a separate TypeScript declaration, use the component's `initial` type.
+It infers a pair for each interval, including when you add a field name.
+
+```ts
+import type { SliderProps } from '@soxa-ui/vue'
+
+const initial = {
+  items: [
+    { value: [0, 30], name: 'first' },
+    { value: [70, 100], name: 'second' },
+  ],
+} satisfies NonNullable<SliderProps['initial']>
+```
+
+Pass this object as `:initial="initial"`. The two children can reference
+their intervals with `:initial="0"` and `:initial="1"`. Validate data from
+external sources before passing it in. Each interval needs two finite numbers.
 
 Supply intervals in track order. The slider snaps each pair to the scale
 and clamps overlapping endpoints to the preceding interval's end. It keeps

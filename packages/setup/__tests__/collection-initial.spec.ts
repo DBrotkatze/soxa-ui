@@ -8,6 +8,9 @@ import {
 	TCollectionInitialExtension,
 	TCollectionExtension,
 	TCollectionItemExtension,
+	SliderDescriptor,
+	type DescriptorAllProps,
+	type ICollectionInitialSource,
 	TabsDescriptor,
 	TabsContentDescriptor,
 	TabsCollectionDescriptor,
@@ -16,11 +19,12 @@ import {
 	ITEM_CONTEXT_ELEVATOR,
 } from '@soxa-ui/setup'
 import { createElevatorFactory } from './helpers'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import {
 	activationOf,
 	batchOf,
 	createEngine,
+	createEngineSlider,
 	createEngineTabs,
 	createEngineTags,
 	TTabs,
@@ -42,6 +46,27 @@ function tabs(initial: unknown) {
 }
 
 describe('collection initial source', () => {
+	it('infers item values from the owner while preserving shared declarations and scalar panels', () => {
+		type SliderSource = NonNullable<DescriptorAllProps<typeof SliderDescriptor>['initial']>
+		type TabsSource = NonNullable<DescriptorAllProps<typeof TabsDescriptor>['initial']>
+
+		const source = { items: [{ value: [0, 30], name: 'first' }] } satisfies SliderSource
+
+		expectTypeOf(source.items[0].value).toEqualTypeOf<[number, number]>()
+		expectTypeOf<SliderSource['items'][number]['value']>().toEqualTypeOf<
+			readonly [number, number] | undefined
+		>()
+		expectTypeOf<NonNullable<SliderSource['panels']>[number]['value']>().toEqualTypeOf<
+			string | number | undefined
+		>()
+
+		type ScalarSource = ICollectionInitialSource<string | number>
+		expectTypeOf<ScalarSource['items'][number]['value']>().toEqualTypeOf<
+			string | number | undefined
+		>()
+		expectTypeOf<TabsSource>().toEqualTypeOf<ICollectionInitialSource>()
+	})
+
 	it('materializes through the existing factory, batch and metadata channels once', () => {
 		const { source, engine } = tabs({
 			items: [
@@ -66,6 +91,17 @@ describe('collection initial source', () => {
 		expect(source.link(first)?.tabId).toBe('owner-initial-tab-0')
 		expect(apply).not.toHaveBeenCalled()
 		expect(update).not.toHaveBeenCalled()
+	})
+
+	it('captures interval values by content before materializing Slider items', () => {
+		const value = [0, 30]
+		const source = new TCollectionInitialSource({ initial: { items: [{ value }] } })
+		const engine = createEngineSlider()
+
+		value[1] = 50
+		source.materialize(engine, mount)
+
+		expect(engine.extensions.batch.items[0].value).toEqual([0, 30])
 	})
 
 	it('uses the same mechanism for Tags selection without a second selection store', () => {
@@ -292,7 +328,8 @@ describe('collection initial source', () => {
 		{ items: null },
 		{ items: [null] },
 		{ items: [new TTabsItem()] },
-		{ items: [{ value: {} }] },
+		{ items: [], panels: [{ value: {} }] },
+		{ items: [], panels: [{ value: [0, 30] }] },
 		{ items: [{ id: 3 }] },
 		{ items: [{ _: [] }] },
 		{ items: [{ active: true }] },

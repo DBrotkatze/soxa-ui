@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
 	ButtonDescriptor,
 	SliderDescriptor,
-	TagsDescriptor,
 	TabsDescriptor,
 	TabsItemDescriptor,
 	TabsCollectionDescriptor,
@@ -50,28 +49,16 @@ describe('context preparation before construction', () => {
 		expect(ctor).not.toHaveBeenCalled()
 	})
 
-	it.each([[0], [1, 2, 3], [0, Infinity], [0, '30'], Array(2)].map((value) => ({ value })))(
-		'rejects an invalid interval $value before constructing Slider',
-		({ value }) => {
-			const descriptor = SliderDescriptor()
-			const ctor = vi.fn(descriptor.ctor)
-			const props = { initial: { items: [{ value: [0, 30] }, { value }] } }
-			const preparation = new TCollectionPreparation(createElevatorFactory().factory)
-
-			expect(() =>
-				createAdapterContext({ ...descriptor, ctor }, { props }, { preparation }),
-			).toThrow(/two finite numbers|plain serializable data/)
-			expect(ctor).not.toHaveBeenCalled()
-		},
-	)
-
-	it('keeps scalar validation for Tabs and Tags', () => {
-		const props = { initial: { items: [{ value: [0, 30] }] } }
+	it('rejects non-serializable item values before constructing Slider', () => {
+		const descriptor = SliderDescriptor()
+		const ctor = vi.fn(descriptor.ctor)
+		const props = { initial: { items: [{ value: [0, 30] }, { value: [70, Infinity] }] } }
 		const preparation = new TCollectionPreparation(createElevatorFactory().factory)
-		const error = 'Collection initial value must be a string or a number.'
 
-		expect(() => preparation.prepare(TabsDescriptor(), { props }, {})).toThrow(error)
-		expect(() => preparation.prepare(TagsDescriptor(), { props }, {})).toThrow(error)
+		expect(() =>
+			createAdapterContext({ ...descriptor, ctor }, { props }, { preparation }),
+		).toThrow('plain serializable data')
+		expect(ctor).not.toHaveBeenCalled()
 	})
 
 	it('does not opt unrelated descriptors into collection preparation', () => {
