@@ -59972,6 +59972,20 @@
         "webc": { "props": {}, "events": {}, "models": {}, "slots": {} }
       }
     },
+    "ActionPanelPluginDescriptor": {
+      "source": "packages/setup/content/descriptors/plugins/action-panel.plugin.ts",
+      "props": [],
+      "events": [],
+      "slots": [],
+      "frameworks": {
+        "vue": { "props": {}, "events": {}, "models": {}, "slots": {} },
+        "react": { "props": {}, "events": {}, "models": {}, "slots": {} },
+        "angular": { "props": {}, "events": {}, "models": {}, "slots": {} },
+        "solid": { "props": {}, "events": {}, "models": {}, "slots": {} },
+        "svelte": { "props": {}, "events": {}, "models": {}, "slots": {} },
+        "webc": { "props": {}, "events": {}, "models": {}, "slots": {} }
+      }
+    },
     "ActionPluginDescriptor": {
       "source": "packages/setup/content/descriptors/plugins/action.plugin.ts",
       "props": [],
