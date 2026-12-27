@@ -155,6 +155,20 @@ test('accepts a trailing directory separator and checks the installed adapter be
 		assert.equal(supported.status, 0, supported.stderr)
 		assert.ok(existsSync(join(cwd, 'src/ui', filename)))
 	}
+
+	await install('1.4.1')
+	const slider = run('add', 'slider')
+	assert.equal(slider.status, 0, slider.stderr)
+
+	const rejectedItem = run('add', 'slider-item')
+	assert.equal(rejectedItem.status, 1)
+	assert.match(rejectedItem.stderr, /requires \^1\.4\.2/)
+	assert.equal(existsSync(join(cwd, 'src/ui/SliderItem.vue')), false)
+
+	await install('1.4.2')
+	const addedItem = run('add', 'slider-item')
+	assert.equal(addedItem.status, 0, addedItem.stderr)
+	assert.ok(existsSync(join(cwd, 'src/ui/SliderItem.vue')))
 })
 
 test('uses the Web Components entry that exports the requested part', async (t) => {
