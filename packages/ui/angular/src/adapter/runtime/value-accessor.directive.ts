@@ -12,6 +12,13 @@ import {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms'
 import type { TBinding } from './useAdapter'
 
+const initializing = new WeakSet<ValueAccessorDirective>()
+
+/** Whether the directive is applying initial form writes before `registerOnChange`. */
+export function isFormInitializing(accessor: ValueAccessorDirective | null): boolean {
+	return accessor !== null && initializing.has(accessor)
+}
+
 /**
  * One forms bridge for every descriptor with a writable value model.
  *
@@ -43,7 +50,7 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 	/** Pending one-shot render hook for a panel that opened before teleporting. */
 	private _pendingPanelWatch: AfterRenderRef | null = null
 
-	/** Forms may write before the component's ngOnInit assembles the binding. */
+	/** Pending form writes queued before `connect()` attaches the binding. */
 	initialInputs(): Record<string, unknown> {
 		return this._pending
 	}
@@ -52,7 +59,9 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 		this._binding = binding
 		const pending = this._pending
 		this._pending = {}
-		this._write(pending)
+
+		if (Object.keys(pending).length > 0) this._write(pending)
+
 		this._listen()
 	}
 
@@ -104,7 +113,13 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 			return
 		}
 
+		// Angular's setUpControlValueAccessor writes initial value and disabled
+		// before calling registerOnChange; keep template outputs silent during it.
+		const silent = !this._onChange
+
 		this._writing++
+		if (silent) initializing.add(this)
+
 		try {
 			if (Object.hasOwn(inputs, 'value') && inputs['value'] === undefined) {
 				this._binding.resetInputs(['value'])
@@ -112,6 +127,7 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 			this._binding.syncInputs(inputs)
 		} finally {
 			this._writing--
+			if (silent && this._writing === 0) initializing.delete(this)
 		}
 	}
 

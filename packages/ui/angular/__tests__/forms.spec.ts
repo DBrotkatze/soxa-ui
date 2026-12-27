@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { Component, signal, ɵgetDirectiveDef } from '@angular/core'
+import { ChangeDetectionStrategy, Component, signal, ɵgetDirectiveDef } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, NgModel } from '@angular/forms'
@@ -7,6 +7,8 @@ import * as core from '@soxa-ui/core'
 import * as angular from '@soxa-ui/angular'
 import { exportedDeclarations } from './declarations'
 import { ValueAccessorDirective } from '../src/adapter/runtime/value-accessor.directive'
+import { TTextareaSurface } from '../src/generated/textarea.metadata'
+import { setupTextarea } from '../src/components/textarea/setup.component'
 
 function blurControl(root: HTMLElement): void {
 	const target = root.querySelector('input, textarea, [role=listbox]') ?? root
@@ -529,6 +531,92 @@ describe('form lifecycle', () => {
 	})
 })
 
+@Component({
+	selector: '[probe-spy-textarea]',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	template: '',
+})
+class SpyTextareaComponent extends TTextareaSurface<core.ITextarea> {
+	readonly setupInputs: Record<string, unknown>[] = []
+	readonly syncInputsCalls: object[] = []
+	readonly resetInputsCalls: (readonly string[])[] = []
+
+	constructor() {
+		super(
+			(ctrl, inputs) => {
+				this.setupInputs.push({ ...inputs })
+
+				const binding = setupTextarea(ctrl, inputs)
+				const syncInputs = binding.syncInputs.bind(binding)
+				const resetInputs = binding.resetInputs.bind(binding)
+
+				binding.syncInputs = (next) => {
+					this.syncInputsCalls.push({ ...next })
+					syncInputs(next)
+				}
+
+				binding.resetInputs = (names) => {
+					this.resetInputsCalls.push([...names])
+					resetInputs(names)
+				}
+
+				return binding
+			},
+			{ strategy: 'host', sets: ['attrs', 'dataset'] },
+		)
+	}
+
+	ctrlInstance(): core.ITextarea | undefined {
+		return this.instance()
+	}
+}
+
+@Component({
+	selector: 'probe-early-writes-own',
+	imports: [SpyTextareaComponent],
+	template: '<div probe-spy-textarea (valueChange)="valueChanges.push($event)"></div>',
+})
+class EarlyWritesOwnHost {
+	readonly valueChanges: unknown[] = []
+}
+
+@Component({
+	selector: 'probe-early-writes-ctrl',
+	imports: [SpyTextareaComponent],
+	template:
+		'<div probe-spy-textarea [ctrl]="ctrl" (valueChange)="valueChanges.push($event)"></div>',
+})
+class EarlyWritesCtrlHost {
+	readonly ctrl = new core.TTextarea({ value: 'stale' })
+	readonly valueChanges: unknown[] = []
+}
+
+@Component({
+	selector: 'probe-initial-null-group',
+	imports: [ReactiveFormsModule, angular.TTextareaComponent],
+	template:
+		'<form [formGroup]="form"><div so-textarea [ctrl]="ctrl" formControlName="note" (valueChange)="valueChanges.push($event)"></div></form>',
+})
+class InitialNullGroupHost {
+	readonly ctrl = new core.TTextarea({ value: 'stale' })
+	readonly form = new FormGroup({
+		note: new FormControl<string | null>(null),
+	})
+	readonly valueChanges: unknown[] = []
+}
+
+@Component({
+	selector: 'probe-initial-model-output',
+	imports: [FormsModule, angular.TTextareaComponent],
+	template:
+		'<div so-textarea [ctrl]="ctrl" [(ngModel)]="value" (valueChange)="valueChanges.push($event)"></div>',
+})
+class InitialModelOutputHost {
+	readonly ctrl = new core.TTextarea({ value: 'stale' })
+	readonly value = signal<string | null>('initial')
+	readonly valueChanges: unknown[] = []
+}
+
 describe('initial form writes', () => {
 	it('clears an existing ctrl value when the initial form value is null', () => {
 		const fixture = TestBed.createComponent(InputReactive)
@@ -536,6 +624,240 @@ describe('initial form writes', () => {
 		fixture.detectChanges()
 		expect(fixture.componentInstance.ctrl.value).toBeUndefined()
 		expect(fixture.componentInstance.control.value).toBeNull()
+	})
+
+	it('skips connect writes when no early form values were queued', () => {
+		const fixture = TestBed.createComponent(EarlyWritesOwnHost)
+		const probeEl = fixture.debugElement.query(By.directive(SpyTextareaComponent))
+		const probe = probeEl.injector.get(SpyTextareaComponent)
+
+		fixture.detectChanges()
+
+		expect(probe.setupInputs).toEqual([{ tag: 'div' }])
+		expect(probe.syncInputsCalls).toEqual([])
+		expect(probe.resetInputsCalls).toEqual([])
+	})
+
+	it('applies early value and disabled once on connect without seeding setup twice', () => {
+		const fixture = TestBed.createComponent(EarlyWritesOwnHost)
+		const host = fixture.componentInstance
+		const probeEl = fixture.debugElement.query(By.directive(SpyTextareaComponent))
+		const probe = probeEl.injector.get(SpyTextareaComponent)
+		const accessor = probeEl.injector.get(ValueAccessorDirective)
+		const onChange = vi.fn()
+
+		accessor.registerOnChange(onChange)
+		accessor.writeValue('initial')
+		accessor.setDisabledState(true)
+
+		fixture.detectChanges()
+
+		const ctrl = probe.ctrlInstance()
+		if (!ctrl) throw new Error('Missing assembled textarea instance')
+
+		expect(probe.setupInputs).toEqual([{ tag: 'div' }])
+		expect(probe.syncInputsCalls).toEqual([{ value: 'initial', disabled: true }])
+		expect(probe.resetInputsCalls).toEqual([])
+		expect(host.valueChanges).toEqual([])
+		expect(onChange).toHaveBeenCalledTimes(0)
+		expect(ctrl.value).toBe('initial')
+		expect(ctrl.disabled).toBe(true)
+
+		accessor.setDisabledState(false)
+		expect(ctrl.disabled).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(0)
+
+		accessor.writeValue('updated')
+		expect(ctrl.value).toBe('updated')
+		expect(onChange).toHaveBeenCalledTimes(0)
+
+		ctrl.value = 'typed'
+		expect(onChange).toHaveBeenCalledTimes(1)
+		expect(onChange).toHaveBeenLastCalledWith('typed')
+		expect(host.valueChanges).toEqual(['updated', 'typed'])
+
+		accessor.writeValue(null)
+		expect(ctrl.value).toBe('')
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('applies only the latest early non-default writes once onto external ctrl', () => {
+		const fixture = TestBed.createComponent(EarlyWritesCtrlHost)
+		const host = fixture.componentInstance
+		const probeEl = fixture.debugElement.query(By.directive(SpyTextareaComponent))
+		const probe = probeEl.injector.get(SpyTextareaComponent)
+		const accessor = probeEl.injector.get(ValueAccessorDirective)
+		const onChange = vi.fn()
+
+		accessor.registerOnChange(onChange)
+		accessor.writeValue('first')
+		accessor.writeValue('final')
+		accessor.setDisabledState(true)
+
+		fixture.detectChanges()
+
+		expect(probe.setupInputs).toEqual([{ tag: 'div' }])
+		expect(probe.syncInputsCalls).toEqual([{ value: 'final', disabled: true }])
+		expect(probe.resetInputsCalls).toEqual([])
+		expect(host.valueChanges).toEqual([])
+		expect(onChange).toHaveBeenCalledTimes(0)
+		expect(host.ctrl.value).toBe('final')
+		expect(host.ctrl.disabled).toBe(true)
+	})
+
+	it('applies early writes ending with null once without external ctrl', () => {
+		const fixture = TestBed.createComponent(EarlyWritesOwnHost)
+		const host = fixture.componentInstance
+		const probeEl = fixture.debugElement.query(By.directive(SpyTextareaComponent))
+		const probe = probeEl.injector.get(SpyTextareaComponent)
+		const accessor = probeEl.injector.get(ValueAccessorDirective)
+		const onChange = vi.fn()
+
+		accessor.registerOnChange(onChange)
+		accessor.writeValue('first')
+		accessor.setDisabledState(true)
+		accessor.writeValue('second')
+		accessor.writeValue(null)
+
+		fixture.detectChanges()
+
+		const ctrl = probe.ctrlInstance()
+		if (!ctrl) throw new Error('Missing assembled textarea instance')
+
+		expect(probe.setupInputs).toEqual([{ tag: 'div' }])
+		expect(probe.resetInputsCalls).toEqual([['value']])
+		expect(probe.syncInputsCalls).toEqual([{ value: undefined, disabled: true }])
+		expect(host.valueChanges).toEqual([])
+		expect(onChange).toHaveBeenCalledTimes(0)
+		expect(ctrl.value).toBe('')
+		expect(ctrl.disabled).toBe(true)
+	})
+
+	it('resets a non-default external ctrl on early null once without spurious valueChange', () => {
+		const fixture = TestBed.createComponent(EarlyWritesCtrlHost)
+		const host = fixture.componentInstance
+		const probeEl = fixture.debugElement.query(By.directive(SpyTextareaComponent))
+		const probe = probeEl.injector.get(SpyTextareaComponent)
+		const accessor = probeEl.injector.get(ValueAccessorDirective)
+		const onChange = vi.fn()
+
+		accessor.registerOnChange(onChange)
+		accessor.writeValue('first')
+		accessor.setDisabledState(true)
+		accessor.writeValue(null)
+
+		fixture.detectChanges()
+
+		expect(probe.setupInputs).toEqual([{ tag: 'div' }])
+		expect(probe.resetInputsCalls).toEqual([['value']])
+		expect(probe.syncInputsCalls).toEqual([{ value: undefined, disabled: true }])
+		expect(host.valueChanges).toEqual([])
+		expect(onChange).toHaveBeenCalledTimes(0)
+		expect(host.ctrl.value).toBe('')
+		expect(host.ctrl.disabled).toBe(true)
+	})
+
+	it('applies early default-valued writes onto a dirty external ctrl without spurious events', () => {
+		const fixture = TestBed.createComponent(EarlyWritesCtrlHost)
+		const host = fixture.componentInstance
+		host.ctrl.disabled = true
+		const probeEl = fixture.debugElement.query(By.directive(SpyTextareaComponent))
+		const probe = probeEl.injector.get(SpyTextareaComponent)
+		const accessor = probeEl.injector.get(ValueAccessorDirective)
+		const onChange = vi.fn()
+
+		accessor.registerOnChange(onChange)
+		accessor.writeValue('')
+		accessor.setDisabledState(false)
+
+		fixture.detectChanges()
+
+		expect(probe.setupInputs).toEqual([{ tag: 'div' }])
+		expect(probe.syncInputsCalls).toEqual([{ value: '', disabled: false }])
+		expect(probe.resetInputsCalls).toEqual([])
+		expect(host.valueChanges).toEqual([])
+		expect(onChange).toHaveBeenCalledTimes(0)
+		expect(host.ctrl.value).toBe('')
+		expect(host.ctrl.disabled).toBe(false)
+	})
+
+	it('keeps Reactive Forms init silent on external ctrl null reset and delivers first user change once', async () => {
+		const fixture = TestBed.createComponent(InitialNullGroupHost)
+		const host = fixture.componentInstance
+		const controlChanges: unknown[] = []
+		host.form.controls.note.valueChanges.subscribe((value) => controlChanges.push(value))
+
+		fixture.detectChanges()
+		await frame()
+
+		expect(host.ctrl.value).toBe('')
+		expect(host.form.controls.note.value).toBeNull()
+		expect(host.valueChanges).toEqual([])
+		expect(controlChanges).toEqual([])
+
+		const root: HTMLElement = fixture.nativeElement
+		const field = root.querySelector<HTMLTextAreaElement>('textarea')
+		if (!field) throw new Error('Missing textarea')
+
+		field.value = 'typed'
+		field.dispatchEvent(new Event('input', { bubbles: true }))
+
+		expect(host.form.controls.note.value).toBe('typed')
+		expect(controlChanges).toEqual(['typed'])
+		expect(host.valueChanges).toEqual(['typed'])
+
+		host.form.controls.note.disable()
+		expect(host.ctrl.disabled).toBe(true)
+		host.form.controls.note.enable()
+		expect(host.ctrl.disabled).toBe(false)
+
+		controlChanges.length = 0
+		host.form.reset()
+
+		expect(host.ctrl.value).toBe('')
+		expect(host.form.controls.note.value).toBeNull()
+		expect(host.form.controls.note.pristine).toBe(true)
+		expect(controlChanges).toEqual([null])
+	})
+
+	it('handles post-connect writes, disabled toggle, first user change and reset with ngModel', async () => {
+		const fixture = TestBed.createComponent(InitialModelOutputHost)
+		const host = fixture.componentInstance
+
+		fixture.detectChanges()
+		await fixture.whenStable()
+		await frame()
+
+		expect(host.ctrl.value).toBe('initial')
+		expect(host.value()).toBe('initial')
+
+		const control = fixture.debugElement
+			.query(By.directive(NgModel))
+			.injector.get(NgModel).control
+		const controlChanges: unknown[] = []
+		control.valueChanges.subscribe((value) => controlChanges.push(value))
+
+		const root: HTMLElement = fixture.nativeElement
+		const field = root.querySelector<HTMLTextAreaElement>('textarea')
+		if (!field) throw new Error('Missing textarea')
+
+		field.value = 'typed'
+		field.dispatchEvent(new Event('input', { bubbles: true }))
+
+		expect(host.value()).toBe('typed')
+		expect(controlChanges).toEqual(['typed'])
+
+		control.disable()
+		expect(host.ctrl.disabled).toBe(true)
+		control.enable()
+		expect(host.ctrl.disabled).toBe(false)
+
+		controlChanges.length = 0
+		control.reset()
+
+		expect(host.ctrl.value).toBe('')
+		expect(host.value()).toBeNull()
+		expect(controlChanges).toEqual([null])
 	})
 })
 
