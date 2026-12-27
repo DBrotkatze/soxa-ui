@@ -1,8 +1,10 @@
+import path from 'node:path'
 import { defineConfig } from 'vitest/config'
 import type { BrowserCommandContext, BrowserInstanceOption } from 'vitest/node'
 import { defineBrowserCommand, playwright } from '@vitest/browser-playwright'
 import { aliases, constants, plugins } from './vite.base.ts'
 import { saveA11yReport } from './browser/axe/report-command.ts'
+import { isolatedBrowserSpecs, MOBILE_SPEC_PATTERN } from './browser/isolation.ts'
 
 /** Observe a real native link activation and close any browser-created page. */
 const activateNativeLink = defineBrowserCommand<
@@ -290,6 +292,68 @@ const emulateMedia = defineBrowserCommand<[media: TEmulatedMedia]>(async ({ page
 	await page.emulateMedia(media)
 })
 
+const isolatedSpecs = isolatedBrowserSpecs(path.resolve(import.meta.dirname, 'browser'))
+
+/**
+ * Builds the desktop shared (`isolate: false`), desktop isolated (`isolate: true`)
+ * and mobile instances for one browser engine.
+ *
+ * Plain Oren specs reuse one iframe per renderer so Chromium does not accumulate
+ * native renderer RSS across 50+ destroyed isolated iframes and drop its RPC
+ * connection (`VITEST_BROWSER_CONNECTION_CLOSED`). Specs that test alternate
+ * themes, partial CSS entries, the full Playground stand, or global registries
+ * stay in the isolated project.
+ */
+function instancesFor(browser: 'chromium' | 'webkit'): BrowserInstanceOption[] {
+	const provider = (mobile = false) => {
+		const contextOptions = mobile
+			? { isMobile: true, hasTouch: true, deviceScaleFactor: 3 }
+			: undefined
+
+		if (browser === 'webkit') {
+			const server = process.env.WEBKIT_SERVER
+
+			return playwright({
+				...(contextOptions ? { contextOptions } : {}),
+				...(server ? { connectOptions: { wsEndpoint: server } } : {}),
+			})
+		}
+
+		// Playwright hides scrollbars in headless Chromium by default.
+		// Without a scrollbar, the layout and visual viewports have the same
+		// width, so the viewport boundary tests in browser/anchor.spec.ts
+		// cannot detect panels that would slide under the scrollbar.
+		return playwright({
+			...(contextOptions ? { contextOptions } : {}),
+			launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+		})
+	}
+
+	return [
+		{
+			browser,
+			isolate: false,
+			exclude: [MOBILE_SPEC_PATTERN, ...isolatedSpecs],
+			provider: provider(),
+		},
+		{
+			browser,
+			name: `layout isolated (${browser})`,
+			isolate: true,
+			include: isolatedSpecs,
+			provider: provider(),
+		},
+		{
+			browser,
+			name: `layout mobile (${browser})`,
+			isolate: true,
+			include: [MOBILE_SPEC_PATTERN],
+			viewport: { width: 390, height: 844 },
+			provider: provider(true),
+		},
+	]
+}
+
 /**
  * WebKit — the engine of Safari and of every browser on iOS.
  *
@@ -299,22 +363,8 @@ const emulateMedia = defineBrowserCommand<[media: TEmulatedMedia]>(async ({ page
  * (`browser-server/cli.ts`) and passes its address in `WEBKIT_SERVER`.
  * Elsewhere — CI on Linux — WebKit starts next to Chromium.
  */
-function webkit(): BrowserInstanceOption[] {
-	const server = process.env.WEBKIT_SERVER
-
-	if (server) {
-		return [
-			{
-				browser: 'webkit',
-				exclude: ['browser/mobile-*.spec.ts'],
-				provider: playwright({ connectOptions: { wsEndpoint: server } }),
-			},
-		]
-	}
-
-	return process.platform === 'win32'
-		? []
-		: [{ browser: 'webkit', exclude: ['browser/mobile-*.spec.ts'], provider: playwright() }]
+function hasWebkit(): boolean {
+	return Boolean(process.env.WEBKIT_SERVER) || process.platform !== 'win32'
 }
 
 /**
@@ -371,42 +421,8 @@ export default defineConfig({
 			// `npx playwright install chromium` (on Linux and macOS also
 			// `webkit`); CI installs and caches them itself.
 			instances: [
-				{
-					browser: 'chromium',
-					exclude: ['browser/mobile-*.spec.ts'],
-					// Real scrollbars. In headless Playwright starts Chromium with
-					// `--hide-scrollbars`: the bar isn't drawn and takes no space,
-					// and `innerWidth === documentElement.clientWidth ===
-					// visualViewport.width`. While the three bounds coincide, any
-					// layout guard at the window edge is empty — there is nothing to
-					// hide under — and the test "the panel didn't slide under the
-					// bar" passes with any `TAnchorPlugin` (`browser/anchor.spec.ts`,
-					// «граница — видимая область»). Don't bring the flag back "for
-					// clean screenshots": the guard goes with it. The run stays
-					// headless — exactly one argument is removed.
-					provider: playwright({
-						launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
-					}),
-				},
-				...webkit(),
-				...(['chromium', 'webkit'] as const)
-					.filter((browser) => browser === 'chromium' || webkit().length > 0)
-					.map((browser): BrowserInstanceOption => ({
-						browser,
-						name: `layout mobile (${browser})`,
-						include: ['browser/mobile-*.spec.ts'],
-						viewport: { width: 390, height: 844 },
-						provider: playwright({
-							contextOptions: {
-								isMobile: true,
-								hasTouch: true,
-								deviceScaleFactor: 3,
-							},
-							...(browser === 'webkit' && process.env.WEBKIT_SERVER
-								? { connectOptions: { wsEndpoint: process.env.WEBKIT_SERVER } }
-								: { launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } }),
-						}),
-					})),
+				...instancesFor('chromium'),
+				...(hasWebkit() ? instancesFor('webkit') : []),
 			],
 			commands: {
 				activateNativeLink,

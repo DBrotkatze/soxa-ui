@@ -21,6 +21,8 @@
 import { afterEach, beforeEach, expect } from 'vitest'
 import { useTheme } from '@soxa-ui/setup'
 import oren from '@soxa-ui/theme-oren/setup'
+import { resetMedia } from './media'
+import { cleanup } from './render'
 
 /**
  * Страница прогона — как приложение без сброса: типографика страницы, и
@@ -56,16 +58,33 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-	// Уведомления `ResizeObserver` и ошибка о недоставленных приходят в шаге
-	// отрисовки кадра, после колбэков `requestAnimationFrame`. Первый кадр
-	// застаёт этот шаг ещё впереди, второй начинается, когда он уже прошёл.
-	await nextFrame()
-	await nextFrame()
+	try {
+		// Unmount any Vue apps left by `render()` from setupFiles so the hook
+		// registers for every spec file even when `isolate: false` reuses the module.
+		cleanup()
 
-	// Только `removeEventListener`, не `signal` и не `once`: Vitest считает
-	// чужих слушателей по вызовам `addEventListener`/`removeEventListener`, и
-	// слушатель, снятый мимо них, навсегда выключил бы его учёт ошибок окна.
-	window.removeEventListener('error', collect)
+		// ResizeObserver delivers notifications and reports undelivered ones
+		// after requestAnimationFrame callbacks. Wait for the second callback
+		// so the listener catches any errors from the first frame.
+		await nextFrame()
+		await nextFrame()
+	} finally {
+		// Vitest tracks external listeners through addEventListener and
+		// removeEventListener. Automatic removal via once or signal would
+		// leave Vitest ignoring window errors after this test.
+		window.removeEventListener('error', collect)
+
+		// Shared Oren specs reuse one iframe (`isolate: false`), so restore
+		// document-level state after every test even when a spec fails early.
+		delete document.documentElement.dataset.soTheme
+		delete document.documentElement.dataset.soMotion
+		document.documentElement.removeAttribute('dir')
+		document.documentElement.removeAttribute('style')
+		document.body.removeAttribute('dir')
+		document.body.removeAttribute('style')
+		window.scrollTo(0, 0)
+		await resetMedia()
+	}
 
 	expect(messages, 'на window пришли события error').toEqual([])
 })

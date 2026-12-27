@@ -16,7 +16,6 @@
  * осталось, снимает хук после теста, как снимал `vitest-browser-vue`.
  */
 
-import { afterEach } from 'vitest'
 import { createApp, type Component, type Plugin } from 'vue'
 
 /** Снятие каждого смонтированного и ещё не снятого. */
@@ -48,9 +47,7 @@ export function render(component: Component, { plugins = [] }: TRenderOptions = 
 	return node
 }
 
-/** Снимает всё, что смонтировал `render`, и убирает узлы. */
+/** Unmounts every app created by `render()` and removes its host nodes. Invoked by `browser/setup.ts`. */
 export function cleanup(): void {
 	for (const unmount of [...mounted]) unmount()
 }
-
-afterEach(cleanup)

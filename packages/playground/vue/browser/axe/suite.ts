@@ -1,6 +1,6 @@
 import { ruRU } from '@soxa-ui/plugins'
 import { createEngineToasts } from '@soxa-ui/core'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { commands, page, server, userEvent } from 'vitest/browser'
 import axe from 'axe-core'
 import {
@@ -14,6 +14,7 @@ import {
 	type TAuditCase,
 } from '@soxa-ui/playground-shared'
 import { FRAMEWORKS, loadHost } from '../../src/hosts'
+import { locale } from '../../src/composables/useLanguage'
 import { auditGate } from './gate'
 import { settled, waitForAuditState } from './ready'
 import '@soxa-ui/theme-oren'
@@ -213,6 +214,9 @@ export function auditSuite(adapter: string) {
 		host = await loadHost(adapter)
 
 		host.setLocale(ruRU)
+	})
+	afterAll(() => {
+		host?.setLocale(locale.value)
 	})
 	beforeEach(async () => {
 		// A stationary pointer can open a tooltip mounted under the previous case's cursor.

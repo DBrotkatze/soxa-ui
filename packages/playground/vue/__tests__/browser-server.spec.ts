@@ -85,8 +85,12 @@ describe('запуск контейнера', () => {
 })
 
 describe('WebKit project selection', () => {
-	it('runs both desktop and mobile by default', () => {
-		expect(webkitProjects()).toEqual(['layout (webkit)', 'layout mobile (webkit)'])
+	it('runs desktop shared, desktop isolated and mobile by default', () => {
+		expect(webkitProjects()).toEqual([
+			'layout (webkit)',
+			'layout isolated (webkit)',
+			'layout mobile (webkit)',
+		])
 	})
 	it('preserves an explicit mobile-only filter', () => {
 		expect(webkitProjects(['layout mobile (webkit)'])).toEqual(['layout mobile (webkit)'])

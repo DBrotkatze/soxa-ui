@@ -1,12 +1,10 @@
-import { it, expect, afterEach } from 'vitest'
+import { it, expect } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { h, defineComponent, ref } from 'vue'
 import { Button, ButtonGroup, MenuButton, ToggleButton, ToggleGroup } from '@soxa-ui/vue'
 import { find } from './colors'
-import { render, cleanup } from './render'
+import { render } from './render'
 import { settled } from './transitions'
-
-afterEach(cleanup)
 
 export function buttonGroupChecks(theme: string) {
 	const face = (button: HTMLElement) =>
