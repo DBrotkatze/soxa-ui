@@ -158,7 +158,7 @@ export const SliderDescriptor = defineDescriptor(() =>
 		},
 
 		plugins: [
-			CollectionInitialPluginDescriptor.with({ itemCtor: TSliderItem }),
+			CollectionInitialPluginDescriptor,
 			CollectionBundlesPluginDescriptor,
 			// The first interval may be disabled while later thumbs still accept focus.
 			ActionPluginDescriptor.with({

@@ -10,4 +10,4 @@
 '@soxa-ui/angular': patch
 ---
 
-Slider accepts independent ranges through `Slider.Item` and `items`. Each item owns its endpoints and supports two-way binding. Existing numeric and flat array values keep their continuous fill. Collection declarations can specify the item value type with `ICollectionInitialSource<TValue>`.
+Slider accepts independent ranges through `Slider.Item` and `items`. Each item owns its endpoints and supports two-way binding. Existing numeric and flat array values keep their continuous fill. Collection declarations can specify the item value type with `ICollectionInitialSource<TValue>`. Tabs, Tags and Stepper items validate string or number keys on creation and assignment.

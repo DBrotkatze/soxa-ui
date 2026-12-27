@@ -27,9 +27,9 @@ import {
 	batchOf,
 	createEngine,
 	createEngineSlider,
+	createEngineStepper,
 	createEngineTabs,
 	createEngineTags,
-	TSliderItem,
 	TTabs,
 	TTabsItem,
 	TTags,
@@ -108,10 +108,7 @@ describe('collection initial source', () => {
 
 	it('captures interval values by content before materializing Slider items', () => {
 		const value = [0, 30]
-		const source = new TCollectionInitialSource({
-			initial: { items: [{ value }] },
-			itemCtor: TSliderItem,
-		})
+		const source = new TCollectionInitialSource({ initial: { items: [{ value }] } })
 		const engine = createEngineSlider()
 
 		value[1] = 50
@@ -119,6 +116,31 @@ describe('collection initial source', () => {
 
 		expect(engine.extensions.batch.items[0].value).toEqual([0, 30])
 	})
+
+	it.each([
+		{ name: 'Tabs', create: createEngineTabs },
+		{ name: 'Tags', create: createEngineTags },
+		{ name: 'Stepper', create: createEngineStepper },
+	])('lets $name reject non-scalar keys when creating the item', ({ create }) => {
+		for (const value of [{}, [0, 30], null, true]) {
+			const source = new TCollectionInitialSource({ initial: { items: [{ value }] } })
+			const engine = create()
+
+			expect(() => source.materialize(engine, mount)).toThrow('string or a number')
+			expect(engine.extensions.batch.items).toHaveLength(0)
+		}
+	})
+
+	it.each([42, {}, null, [0], [1, 2, 3], [0, '30'], Array(2)].map((value) => ({ value })))(
+		'lets Slider reject an invalid interval $value when creating the item',
+		({ value }) => {
+			const source = new TCollectionInitialSource({ initial: { items: [{ value }] } })
+			const engine = createEngineSlider()
+
+			expect(() => source.materialize(engine, mount)).toThrow('two finite numbers')
+			expect(engine.extensions.batch.items).toHaveLength(0)
+		},
+	)
 
 	it('uses the same mechanism for Tags selection without a second selection store', () => {
 		const source = new TCollectionInitialSource({
@@ -344,8 +366,6 @@ describe('collection initial source', () => {
 		{ items: null },
 		{ items: [null] },
 		{ items: [new TTabsItem()] },
-		{ items: [{ value: {} }] },
-		{ items: [{ value: [0, 30] }] },
 		{ items: [], panels: [{ value: {} }] },
 		{ items: [], panels: [{ value: [0, 30] }] },
 		{ items: [{ id: 3 }] },

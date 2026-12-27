@@ -24,17 +24,8 @@ import {
 	collectionInitialSourceOf,
 } from './initial'
 import type { TCollectionInitialSource } from './initial-source.class'
-import type { ICollectionInitialItemConstructor } from './initial.types'
 
 const sources = new WeakMap<IPluginBundle, TCollectionInitialSource>()
-
-function isItemConstructor(value: unknown): value is ICollectionInitialItemConstructor {
-	return (
-		typeof value === 'function' &&
-		'assertValue' in value &&
-		typeof value.assertValue === 'function'
-	)
-}
 
 /** Sources survive native reassembly, but are never shared across native mounts. */
 export class TCollectionPreparationLifetime {
@@ -45,12 +36,11 @@ export class TCollectionPreparationLifetime {
 		index: number,
 		props: object,
 		panelDefaultValue?: string | number,
-		itemCtor?: ICollectionInitialItemConstructor,
 	): TCollectionInitialSource | undefined {
 		const sources = (this._sources ??= new Map())
 
 		if (!sources.has(index)) {
-			sources.set(index, createCollectionInitialSource(props, panelDefaultValue, itemCtor))
+			sources.set(index, createCollectionInitialSource(props, panelDefaultValue))
 		}
 
 		return sources.get(index)
@@ -145,13 +135,9 @@ export class TCollectionPreparation implements IAdapterPreparation {
 					? defaultValue
 					: undefined
 
-			const item: unknown = owner.options && Reflect.get(owner.options, 'itemCtor')
-			const itemCtor = isItemConstructor(item) ? item : undefined
-			const props = options.props ?? {}
-
 			const source = this._lifetime
-				? this._lifetime.get(this._ownerIndex++, props, panelDefault, itemCtor)
-				: createCollectionInitialSource(props, panelDefault, itemCtor)
+				? this._lifetime.get(this._ownerIndex++, options.props ?? {}, panelDefault)
+				: createCollectionInitialSource(options.props ?? {}, panelDefault)
 
 			return {
 				options: collectionInitialOwnerOptions(options, source),

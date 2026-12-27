@@ -11,10 +11,10 @@ continue to accept shared declarations typed as `ICollectionInitialSource`.
 For shared declarations, import `ICollectionInitialSource` from your adapter.
 Use `ICollectionInitialSource<string | number>` for scalar item keys or
 `ICollectionInitialSource<[number, number]>` for intervals. Omitting the type
-argument keeps the original untyped item records. Before creating the owner,
-the adapter checks that supplied values are strings or numbers for Tabs,
-Tags and Stepper, or pairs of finite numbers for Slider. Panel keys are
-always strings or numbers.
+argument keeps the original untyped item records. The initial snapshot checks
+serializability and panel keys. The item models then validate their values,
+just as they do for `items`. Tabs, Tags and Stepper use string or number keys.
+Slider uses pairs of finite numbers.
 
 ## Vue Tabs
 

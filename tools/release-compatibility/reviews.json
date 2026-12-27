@@ -55,12 +55,9 @@
     "id": "slider-collection-preparation",
     "baseline": "6292be752d56ea84854ae4669380a07878020b4d06796b1f2ea51808bf669aa1",
     "impact": "compatible",
-    "reason": "Slider adds collection inputs and a default slot while retaining the mark and thumb slots, outer rangeStyle and value bindings. The origin documentation was translated. Preparation accepts an optional item constructor for checking values before assembly. Existing callers retain scalar validation.",
+    "reason": "Slider adds collection inputs and a default slot while retaining the mark and thumb slots, outer rangeStyle and value bindings. The origin documentation was translated.",
     "guide": "docs/upgrade/slider-multiple-ranges.md",
     "changes": [
-      "2456316e6ee4f1e9e7ea330fea0d2fd0edb8770bf2645d5e01a70e15c850f5e6",
-      "f65064f059ba9cdf82935b15eab2d0d754da95e6f28b6b5df8f135ff56e48260",
-      "c930b0f047b1e1df2060ecd1a824e05befb459f4f90a9b1724e3b7150bd89148",
       "9f4cf93ee8047840cad2202e14f1b8828ea82351517ba49995037d58c31a702e",
       "662918862479cd697d13c5e47e89e0dbcee07396cc5a17e684617e5f293fefd2",
       "f1c0115fb24530ef6b83139dab71880f9114b5ff37c4812fdd59b708862af2bc"
@@ -99,6 +96,21 @@
       "3fd2fe7a1b836c26c0f45469618f5a0ec1ae9aee641eb54b0732edb24c580347",
       "3539b590a2c2b8c7e9e01957ea5a02895795adfa24ddd7b02751240fb3b5bd33",
       "760394adba6559cde48f63a30bbaf71e407458d3af2c31cdb8c412270c592b84"
+    ]
+  },
+  {
+    "id": "collection-item-keys",
+    "baseline": "6292be752d56ea84854ae4669380a07878020b4d06796b1f2ea51808bf669aa1",
+    "impact": "compatible",
+    "reason": "Tabs, Tags and Stepper items inherit key validation from an internal subclass of TValueControl<string | number, TProps, TEvents>. This replaces the direct base import and keeps the same constructor, defaults, value type and events. The models reject non-scalar keys on creation and assignment.",
+    "guide": "docs/upgrade/slider-multiple-ranges.md",
+    "changes": [
+      "c8eb4eccbbd08c57d4d8a8191bd76545850ea79783c510fc0d8b5e80c53c44dd",
+      "07f3f1225804328e868a1c4003d61e8922b887c5e01b3692dbe968f28bbaafa5",
+      "fa97599aa41922260804405e3c7ac7cb0e6c38ad35d9b6b5573fd3c2b01ca5e7",
+      "3f82e480b4868cf1d99a4d037893a802fa537e517baefc9d3e71e3a3aedb55be",
+      "ba9b237161045e35eca1f01bdef5270200f15034b1f0307ef57531a2a9517667",
+      "08d3b098dcda740af8d0217c452284ac96252766b30675e455182ee6d185815c"
     ]
   }
 ]
