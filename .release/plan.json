@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "scope": "cli",
+  "scope": "mcp",
   "packages": [
     {
-      "name": "@soxa-ui/cli",
+      "name": "@soxa-ui/mcp",
       "version": "0.0.4",
       "previousVersion": "0.0.3",
-      "scope": "cli"
+      "scope": "mcp"
     }
   ],
-  "upgradeGuide": "docs/upgrade/cli-0.0.4.md"
+  "upgradeGuide": "docs/upgrade/mcp-0.0.4.md"
 }
