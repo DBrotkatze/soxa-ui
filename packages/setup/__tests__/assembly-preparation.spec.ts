@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
 	ButtonDescriptor,
+	SliderDescriptor,
 	TabsDescriptor,
 	TabsItemDescriptor,
 	TabsCollectionDescriptor,
@@ -45,6 +46,18 @@ describe('context preparation before construction', () => {
 		expect(() => createAdapterContext({ ...descriptor, ctor }, {}, { preparation })).toThrow(
 			'Rejected preparation',
 		)
+		expect(ctor).not.toHaveBeenCalled()
+	})
+
+	it('rejects non-serializable item values before constructing Slider', () => {
+		const descriptor = SliderDescriptor()
+		const ctor = vi.fn(descriptor.ctor)
+		const props = { initial: { items: [{ value: [0, 30] }, { value: [70, Infinity] }] } }
+		const preparation = new TCollectionPreparation(createElevatorFactory().factory)
+
+		expect(() =>
+			createAdapterContext({ ...descriptor, ctor }, { props }, { preparation }),
+		).toThrow('plain serializable data')
 		expect(ctor).not.toHaveBeenCalled()
 	})
 

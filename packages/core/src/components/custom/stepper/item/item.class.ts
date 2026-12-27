@@ -1,16 +1,16 @@
-import { TValueControl } from '../../../base/value-control'
+import { TKeyedItem } from '../../../base/collection/keyed-item.class'
 import type { TDefaultValues } from '../../../base/component'
 import type { IStepperItem, IStepperItemProps, TStepperItemEvents } from './types'
 
 export class TStepperItem
-	extends TValueControl<string | number, IStepperItemProps, TStepperItemEvents>
+	extends TKeyedItem<IStepperItemProps, TStepperItemEvents>
 	implements IStepperItem
 {
 	static override baseClass = 'so-stepper-item'
 
-	static defaultValues: typeof TValueControl.defaultValues &
+	static defaultValues: typeof TKeyedItem.defaultValues &
 		TDefaultValues<IStepperItemProps, 'text' | 'description' | 'completed' | 'error'> = {
-		...TValueControl.defaultValues,
+		...TKeyedItem.defaultValues,
 		value: '',
 		text: '',
 		description: '',

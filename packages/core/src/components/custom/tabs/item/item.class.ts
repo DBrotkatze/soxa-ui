@@ -1,26 +1,22 @@
-import { TValueControl } from '../../../base/value-control'
+import { TKeyedItem } from '../../../base/collection/keyed-item.class'
 import type { TDefaultValues } from '../../../base/component'
 import { TAria, TChangeEvent } from '../../../../common'
 import type { TEventSink } from '../../../../common'
 import type { ITabsItem, ITabsItemProps, TTabsItemEvents } from './types'
 
-/**
- * Кастомная логика элемента таба (без коллекционной части).
- * Наследуется от TValueControl, где value — это ключ таба.
- * Generic TProps позволяет передавать расширенные Props (например, ITabsItemProps с active).
- */
+/** A tab identified by its key, with a label and an optional close button. */
 export default class TTabsItem<
 	TProps extends ITabsItemProps = ITabsItemProps,
 	TEvents extends TTabsItemEvents<any> = TTabsItemEvents,
 >
-	extends TValueControl<string | number, TProps, TEvents>
+	extends TKeyedItem<TProps, TEvents>
 	implements ITabsItem<TProps, TEvents>
 {
 	static override baseClass = 'so-tabs-item'
 
-	static defaultValues: typeof TValueControl.defaultValues &
+	static defaultValues: typeof TKeyedItem.defaultValues &
 		TDefaultValues<ITabsItemProps, 'text', 'closable'> = {
-		...TValueControl.defaultValues,
+		...TKeyedItem.defaultValues,
 		text: '',
 		value: '',
 		closable: undefined,

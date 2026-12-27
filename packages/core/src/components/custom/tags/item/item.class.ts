@@ -1,4 +1,4 @@
-import { TValueControl } from '../../../base/value-control'
+import { TKeyedItem } from '../../../base/collection/keyed-item.class'
 import type { TDefaultValues } from '../../../base/component'
 import { TAria, TChangeEvent } from '../../../../common'
 import type { TEventSink } from '../../../../common'
@@ -22,14 +22,14 @@ export default class TTagsItem<
 	TProps extends ITagsItemProps = ITagsItemProps,
 	TEvents extends TTagsItemEvents = TTagsItemEvents,
 >
-	extends TValueControl<string | number, TProps, TEvents>
+	extends TKeyedItem<TProps, TEvents>
 	implements ITagsItem<TProps, TEvents>
 {
 	static override baseClass = 'so-tags-item'
 
-	static defaultValues: typeof TValueControl.defaultValues &
+	static defaultValues: typeof TKeyedItem.defaultValues &
 		TDefaultValues<ITagsItemProps, 'text', 'closable'> = {
-		...TValueControl.defaultValues,
+		...TKeyedItem.defaultValues,
 		text: '',
 		value: '',
 		closable: undefined,

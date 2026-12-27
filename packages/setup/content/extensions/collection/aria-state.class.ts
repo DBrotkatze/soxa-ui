@@ -68,10 +68,14 @@ export class TCollectionAriaState {
 		const snapshot = { ...base }
 
 		for (const name of fields) {
-			snapshot[name] = Object.freeze({
-				...recordOf(base[name]),
-				...patches[name],
-			})
+			const value = base[name]
+
+			// A list patch addresses indices and length. Keep the array shape expected by the renderer.
+			snapshot[name] = Object.freeze(
+				Array.isArray(value)
+					? Object.assign(value.slice(), patches[name])
+					: { ...recordOf(value), ...patches[name] },
+			)
 		}
 
 		this._prepared = { base, patches, snapshot: Object.freeze(snapshot) }

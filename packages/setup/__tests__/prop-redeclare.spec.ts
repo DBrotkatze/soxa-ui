@@ -30,6 +30,7 @@ import {
 	MenuRadioItemDescriptor,
 	RadioGroupItemDescriptor,
 	SelectItemDescriptor,
+	SliderItemDescriptor,
 	StylableDescriptor,
 	TabsItemDescriptor,
 	TagsItemDescriptor,
@@ -207,6 +208,7 @@ describe('элементы коллекций: размер и вид задаё
 	const items: Array<[string, () => IComponentDescriptor]> = [
 		['ListBox.Item', ListBoxItemDescriptor],
 		['Select.Item', SelectItemDescriptor],
+		['Slider.Item', SliderItemDescriptor],
 		['Tabs.Item', TabsItemDescriptor],
 		['Accordion.Item', AccordionItemDescriptor],
 		['RadioGroup.Item', RadioGroupItemDescriptor],

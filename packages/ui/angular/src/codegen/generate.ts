@@ -394,6 +394,7 @@ async function generate(): Promise<void> {
 		['fileUploadTemplate', 'file-upload/file-upload.component.html'],
 		['ratingTemplate', 'rating/rating.component.html'],
 		['sliderTemplate', 'slider/slider.component.html'],
+		['sliderItemTemplate', 'slider/item/slider-item.component.html'],
 		['numberInputTemplate', 'number-input/number-input.component.html'],
 		['pinInputTemplate', 'pin-input/pin-input.component.html'],
 		['dateInputTemplate', 'date-input/date-input.component.html'],

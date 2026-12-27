@@ -1,3 +1,5 @@
+import { TSliderItem } from './item/item.class'
+import type { ISliderItem } from './item/types'
 import { TValueControl } from '../../base/value-control'
 import type { TDefaultValues } from '../../base/component'
 import { createScale, TStepScale } from '../../../common'
@@ -12,7 +14,6 @@ import type {
 	TSliderGesture,
 	TSliderMark,
 	TSliderMarks,
-	TSliderRangeMode,
 	TSliderShownMark,
 	TSliderStep,
 	TSliderStyle,
@@ -105,7 +106,6 @@ export default class TSlider
 			| 'largeStep'
 			| 'orientation'
 			| 'inverted'
-			| 'rangeMode'
 			| 'marks'
 			| 'minStepsBetweenThumbs'
 			| 'snap'
@@ -125,7 +125,6 @@ export default class TSlider
 		orientation: 'horizontal',
 		inverted: false,
 		origin: undefined,
-		rangeMode: 'continuous',
 		marks: false,
 		minStepsBetweenThumbs: 0,
 		thumbLabels: undefined,
@@ -146,7 +145,6 @@ export default class TSlider
 	protected _orientation!: TOrientation
 	protected _inverted: boolean
 	protected _origin: number | undefined
-	protected _rangeMode: TSliderRangeMode
 	protected _marks: TSliderMarks
 	protected _minStepsBetweenThumbs: number
 	protected _thumbLabels: string[] | undefined
@@ -156,6 +154,13 @@ export default class TSlider
 	protected _dragging = false
 	protected _activeThumb: number | undefined = undefined
 	protected _gesture: TSliderGesture | undefined = undefined
+
+	/** Endpoints and fills are derived together so the fields and marks use the same scale. */
+	private _intervals?: {
+		items: ISliderItem[]
+		values: number[]
+		styles: Map<number, TSliderStyle>
+	}
 
 	constructor(props: Partial<ISliderProps> = {}) {
 		const ctor = new.target as typeof TSlider
@@ -169,7 +174,6 @@ export default class TSlider
 		this._largeStep = props.largeStep ?? ctor.defaultValues.largeStep
 		this._inverted = props.inverted ?? ctor.defaultValues.inverted
 		this._origin = props.origin ?? ctor.defaultValues.origin
-		this._rangeMode = props.rangeMode ?? ctor.defaultValues.rangeMode
 		this._marks = props.marks ?? ctor.defaultValues.marks
 		this._minStepsBetweenThumbs =
 			props.minStepsBetweenThumbs ?? ctor.defaultValues.minStepsBetweenThumbs
@@ -195,8 +199,9 @@ export default class TSlider
 	 * итога база сверяет поэлементно (`sameValue`).
 	 */
 	override get value(): TSliderValue {
-		return this._normalize(this._value)
+		return this._intervals ? [...this._intervals.values] : this._normalize(this._value)
 	}
+
 	/**
 	 * Число ручек задаёт значение, а от него зависит labelable: сменилось оно
 	 * — `change:labelable` уходит за `change:value`.
@@ -313,19 +318,6 @@ export default class TSlider
 
 		this._origin = value
 		this.events.emit('change:origin', { newValue: value, oldValue: oldOrigin })
-	}
-
-	get rangeMode(): TSliderRangeMode {
-		return this._rangeMode
-	}
-
-	set rangeMode(value: TSliderRangeMode) {
-		const oldValue = this._rangeMode
-
-		if (oldValue === value) return
-
-		this._rangeMode = value
-		this.events.emit('change:rangeMode', { newValue: value, oldValue })
 	}
 
 	/**
@@ -468,7 +460,11 @@ export default class TSlider
 		const offset = this._scale.fraction(values[index]) - fraction
 		const [lo, hi] = this._group(values, index)
 
-		this._begin(fraction, offset, index, lo, hi)
+		if (lo > hi) return false
+
+		const active = this._thumbItem(index)?.disabled ? lo : index
+
+		this._begin(fraction, offset, active, lo, hi)
 
 		return true
 	}
@@ -480,7 +476,11 @@ export default class TSlider
 
 		const target = this._scale.valueAt(fraction)
 		const [lo, hi] = this._group(values, this._nearest(values, target))
+
+		if (lo > hi) return false
+
 		const shared = values[lo]
+		const index = target < shared ? lo : hi
 
 		// У ручек на одном значении направление видно по точке нажатия: к
 		// меньшим идёт первая из них, к большим — последняя. Нажали ровно в их
@@ -488,10 +488,8 @@ export default class TSlider
 		if (target === shared) {
 			this._begin(fraction, 0, hi, lo, hi)
 		} else {
-			const index = target < shared ? lo : hi
-
 			this._begin(fraction, 0, index, index, index)
-			this._moveThumb(values, index, target)
+			this._moveThumb(values, index, target, this._gesture)
 		}
 
 		return true
@@ -515,13 +513,15 @@ export default class TSlider
 			this.values,
 			this._activeThumb,
 			this._scale.valueAt(fraction + gesture.offset),
+			gesture,
 		)
 	}
 
 	release(): void {
+		const index = this._activeThumb
 		const gesture = this._finish()
 
-		if (gesture) this._commit(gesture.before)
+		if (gesture && (!this.hasRanges || gesture.edited)) this._commit(gesture.before, index)
 	}
 
 	settle(fraction: number): void {
@@ -531,8 +531,9 @@ export default class TSlider
 		if (!gesture || index === undefined) return
 
 		// Перетаскивания уже нет: ручку до метки довозит переход темы
-		this._moveThumb(this.values, index, this._scale.valueAt(fraction))
-		this._commit(gesture.before)
+		this._moveThumb(this.values, index, this._scale.valueAt(fraction), gesture)
+
+		if (!this.hasRanges || gesture.edited) this._commit(gesture.before, index)
 	}
 
 	shift(index: number, count: number): void {
@@ -543,7 +544,7 @@ export default class TSlider
 		const before = this.value
 
 		this._moveThumb(values, index, this._scale.shift(values[index], count))
-		this._commit(before)
+		this._commit(before, index)
 	}
 
 	moveToEdge(index: number, edge: TSlideEdge): void {
@@ -555,7 +556,7 @@ export default class TSlider
 		const before = this.value
 
 		this._moveThumb(values, index, edge === 'start' ? lower : upper)
-		this._commit(before)
+		this._commit(before, index)
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -581,6 +582,7 @@ export default class TSlider
 	get thumbs(): TSliderThumb[] {
 		const values = this.values
 		const dragged = this._dragging ? this._activeThumb : undefined
+
 		// Native range inputs round away values outside their step grid.
 		const step =
 			this._scale instanceof TStepScale && this._scale.hasFinalStep
@@ -591,9 +593,11 @@ export default class TSlider
 		return values.map((value, index) => {
 			const [min, max] = this._bounds(values, index)
 			const label = this._thumbLabels?.[index]
+			const item = this._thumbItem(index)
 
 			return {
 				value,
+				...(item ? { disabled: item.disabled, name: item.name || undefined } : {}),
 				min,
 				max,
 				step,
@@ -610,8 +614,50 @@ export default class TSlider
 		return this._rangeStyle(...this._range(this.values))
 	}
 
-	get rangeStyles(): TSliderStyle[] {
-		return this._ranges(this.values).map(([from, to]) => this._rangeStyle(from, to))
+	get hasRanges(): boolean {
+		return Boolean(this._intervals)
+	}
+
+	/** Snap each pair on this scale and stop it at the preceding interval. */
+	setRanges(ranges: readonly ISliderItem[]): void {
+		const items = ranges.filter((item) => item.present)
+		const current = this._intervals?.items
+
+		if (!current && !items.length) return
+
+		const before = this.value
+		const labelable = this.labelable
+
+		// Reordering or removing an interval invalidates the grabbed thumb index.
+		if (this._gesture && !sameValue(current, items)) this._finish()
+
+		const values: number[] = []
+		const styles = new Map<number, TSliderStyle>()
+
+		for (const item of items) {
+			// A consumer can mutate a pair in place between projections.
+			const interval = item.value
+			TSliderItem.assertValue(interval)
+
+			const [a, b] = interval
+			const lower = this._scale.snap(a)
+			const upper = this._scale.snap(b)
+			const start = Math.max(values.at(-1) ?? this._scale.first, Math.min(lower, upper))
+			const end = Math.max(start, lower, upper)
+
+			values.push(start, end)
+			styles.set(item.uid, this._rangeStyle(start, end))
+		}
+
+		this._intervals = items.length ? { items, values, styles } : undefined
+
+		this._valueChanged(before)
+		this._labelableChanged(labelable)
+		this.events.emit('change:ranges')
+	}
+
+	styleForRange(item: ISliderItem): TSliderStyle {
+		return this._intervals?.styles.get(item.uid) ?? {}
 	}
 
 	/**
@@ -716,11 +762,31 @@ export default class TSlider
 	 * Поставить ручку в `target` в пределах её хода. Значение пишется в той
 	 * форме, в какой задано: число остаётся числом.
 	 */
-	protected _moveThumb(values: readonly number[], index: number, target: number): void {
+	protected _moveThumb(
+		values: readonly number[],
+		index: number,
+		target: number,
+		gesture?: TSliderGesture,
+	): void {
 		const [lower, upper] = this._bounds(values, index)
 		const next = within(target, lower, upper)
 
 		if (next === values[index]) return
+
+		const item = this._thumbItem(index)
+
+		if (item) {
+			if (item.disabled) return
+
+			const start = index - (index % 2)
+			const before = item.value
+
+			item.value = index === start ? [next, values[start + 1]] : [values[start], next]
+
+			if (gesture && !sameValue(before, item.value)) gesture.edited = true
+
+			return
+		}
 
 		const moved = [...values]
 
@@ -746,6 +812,11 @@ export default class TSlider
 		return [Math.min(lower, value), Math.max(upper, value)]
 	}
 
+	/** Consecutive pairs of fields share one interval. A flat value has no item. */
+	private _thumbItem(index: number): ISliderItem | undefined {
+		return this._intervals?.items[Math.floor(index / 2)]
+	}
+
 	/** Ручки на одном значении с ручкой `index` — первая и последняя: список упорядочен. */
 	protected _group(values: readonly number[], index: number): [number, number] {
 		let lo = index
@@ -753,6 +824,10 @@ export default class TSlider
 
 		while (lo > 0 && values[lo - 1] === values[index]) lo--
 		while (hi < values.length - 1 && values[hi + 1] === values[index]) hi++
+
+		// A disabled thumb can cover a movable one at the same coordinate.
+		while (lo <= hi && this._thumbItem(lo)?.disabled) lo++
+		while (hi >= lo && this._thumbItem(hi)?.disabled) hi--
 
 		return [lo, hi]
 	}
@@ -772,7 +847,7 @@ export default class TSlider
 
 	/** Pair normalized thumbs so fills and marks agree even when the input was unsorted. */
 	protected _ranges(values: readonly number[]): [number, number][] {
-		if (this._rangeMode !== 'multiple' || values.length < 2) return [this._range(values)]
+		if (!this.hasRanges) return [this._range(values)]
 
 		const ranges: [number, number][] = []
 
@@ -837,10 +912,32 @@ export default class TSlider
 		return this.labelable ? aria : pick(aria, FIELD_ARIA)
 	}
 
-	protected _commit(before: TSliderValue): void {
+	protected _commit(before: TSliderValue, index?: number): void {
 		const after = this.value
 
 		if (sameValue(before, after)) return
+
+		// A sibling can change externally during a drag. Only commit the interval being edited.
+		if (
+			index !== undefined &&
+			this.hasRanges &&
+			Array.isArray(before) &&
+			Array.isArray(after)
+		) {
+			const start = index - (index % 2)
+			const item = this._thumbItem(index)
+
+			if (
+				item &&
+				before.length === after.length &&
+				(before[start] !== after[start] || before[start + 1] !== after[start + 1])
+			) {
+				item.events.emit('commit', {
+					oldValue: [before[start], before[start + 1]],
+					newValue: [after[start], after[start + 1]],
+				})
+			}
+		}
 
 		this.events.emit('commit', { newValue: after, oldValue: before })
 	}
@@ -864,7 +961,6 @@ export default class TSlider
 			orientation: this._orientation,
 			inverted: this._inverted,
 			origin: this._origin,
-			rangeMode: this._rangeMode,
 			marks: this._marks,
 			minStepsBetweenThumbs: this._minStepsBetweenThumbs,
 			thumbLabels: this._thumbLabels,

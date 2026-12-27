@@ -108,6 +108,22 @@ describe('prepared mount state', () => {
 		expect(ctrl.aria.toObject()).toEqual(aria)
 	})
 
+	it('patches a class list without changing the model or other fields', () => {
+		const { ctrl, context, mount, port } = prepared()
+		ctrl.classes.add('--old')
+		const classes = ctrl.classes.toArray()
+
+		mount.patch('classes', { 1: 'new', length: 2 })
+
+		expect(port.getSnapshot().classes).toEqual([classes[0], 'new'])
+		expect(ctrl.classes.toArray()).toEqual(classes)
+		expect(port.getSnapshot().aria).toHaveProperty('id', 'declared-tab')
+
+		mount.accept()
+		expect(port.getSnapshot().classes).toEqual(classes)
+		context.destroy()
+	})
+
 	it('patches only fields the state has: a facade shares the mount with its component', () => {
 		const { context, mount, port } = prepared()
 

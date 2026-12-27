@@ -1,16 +1,8 @@
+import type { ICollectionInitialSource } from '@soxa-ui/core'
 import { TBasePlugin } from '../../base'
 import type { IPluginContext } from '../../base'
 
-/** Serializable owner declaration, retained once by the native mount. */
-export interface ICollectionInitialSource {
-	readonly items: readonly Readonly<Record<string, unknown>>[]
-	readonly panels?: readonly ICollectionInitialPanel[]
-}
-
-export interface ICollectionInitialPanel {
-	readonly value?: string | number
-	readonly id?: string
-}
+export type { ICollectionInitialSource, ICollectionInitialPanel } from '@soxa-ui/core'
 
 /** Descriptor carriers consume initial input without exposing it as DOM or core state. */
 export class TCollectionInitialPlugin extends TBasePlugin {

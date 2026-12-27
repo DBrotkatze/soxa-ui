@@ -22,6 +22,28 @@ import type {
 	TCollectionStatePort,
 	TItemGroupPart,
 } from '@soxa-ui/setup'
+import type {
+	ICollectionInitialSource,
+	SliderProps,
+	StepperProps,
+	TabsProps,
+	TagsProps,
+} from '@soxa-ui/vue'
+
+export function collectionExamples(source: ICollectionInitialSource) {
+	const shared = { initial: source } satisfies Pick<
+		TabsProps & TagsProps & StepperProps,
+		'initial'
+	>
+	const intervals = {
+		items: [
+			{ value: [0, 30], name: 'first' },
+			{ value: [70, 100], name: 'second' },
+		],
+	} satisfies NonNullable<SliderProps['initial']>
+
+	return { shared, intervals }
+}
 
 export function examples(
 	context: IAdapterContext,

@@ -8,6 +8,11 @@ import {
 	TCollectionInitialExtension,
 	TCollectionExtension,
 	TCollectionItemExtension,
+	SliderDescriptor,
+	StepperDescriptor,
+	TagsDescriptor,
+	type DescriptorAllProps,
+	type ICollectionInitialSource,
 	TabsDescriptor,
 	TabsContentDescriptor,
 	TabsCollectionDescriptor,
@@ -16,11 +21,13 @@ import {
 	ITEM_CONTEXT_ELEVATOR,
 } from '@soxa-ui/setup'
 import { createElevatorFactory } from './helpers'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import {
 	activationOf,
 	batchOf,
 	createEngine,
+	createEngineSlider,
+	createEngineStepper,
 	createEngineTabs,
 	createEngineTags,
 	TTabs,
@@ -42,6 +49,37 @@ function tabs(initial: unknown) {
 }
 
 describe('collection initial source', () => {
+	it('infers Slider intervals from the collection props and keeps panel keys scalar', () => {
+		type SliderSource = NonNullable<DescriptorAllProps<typeof SliderDescriptor>['initial']>
+
+		const source = { items: [{ value: [0, 30], name: 'first' }] } satisfies SliderSource
+
+		expectTypeOf(source.items[0].value).toEqualTypeOf<[number, number]>()
+		expectTypeOf<SliderSource['items'][number]['value']>().toEqualTypeOf<
+			readonly [number, number] | undefined
+		>()
+		expectTypeOf<NonNullable<SliderSource['panels']>[number]['value']>().toEqualTypeOf<
+			string | number | undefined
+		>()
+
+		expectTypeOf<ICollectionInitialSource<[number, number]>>().toExtend<SliderSource>()
+		expectTypeOf<{ items: { value: [number] }[] }>().not.toExtend<SliderSource>()
+		expectTypeOf<{ items: { value: string }[] }>().not.toExtend<SliderSource>()
+	})
+
+	it('keeps existing shared declarations assignable to scalar collections', () => {
+		type TabsSource = NonNullable<DescriptorAllProps<typeof TabsDescriptor>['initial']>
+		type TagsSource = NonNullable<DescriptorAllProps<typeof TagsDescriptor>['initial']>
+		type StepperSource = NonNullable<DescriptorAllProps<typeof StepperDescriptor>['initial']>
+
+		expectTypeOf<ICollectionInitialSource>().toEqualTypeOf<TabsSource>()
+		expectTypeOf<ICollectionInitialSource>().toEqualTypeOf<TagsSource>()
+		expectTypeOf<ICollectionInitialSource>().toEqualTypeOf<StepperSource>()
+		expectTypeOf<ICollectionInitialSource<string | number>>().toExtend<
+			TabsSource & TagsSource & StepperSource
+		>()
+	})
+
 	it('materializes through the existing factory, batch and metadata channels once', () => {
 		const { source, engine } = tabs({
 			items: [
@@ -67,6 +105,61 @@ describe('collection initial source', () => {
 		expect(apply).not.toHaveBeenCalled()
 		expect(update).not.toHaveBeenCalled()
 	})
+
+	it('captures interval values by content before materializing Slider items', () => {
+		const value = [0, 30]
+		const source = new TCollectionInitialSource({ initial: { items: [{ value }] } })
+		const engine = createEngineSlider()
+
+		value[1] = 50
+		source.materialize(engine, mount)
+
+		expect(engine.extensions.batch.items[0].value).toEqual([0, 30])
+		expect(Object.isFrozen(engine.extensions.batch.items[0].value)).toBe(false)
+	})
+
+	it.each([
+		{ name: 'Tabs', create: createEngineTabs },
+		{ name: 'Tags', create: createEngineTags },
+		{ name: 'Stepper', create: createEngineStepper },
+	])('lets $name reject non-scalar keys without partially mutating the engine', ({ create }) => {
+		for (const value of [{}, [0, 30], null, true]) {
+			const source = new TCollectionInitialSource({
+				initial: { items: [{ value: 'first' }, { value }] },
+			})
+			const engine = create()
+			const changed = vi.fn()
+			const added = vi.fn()
+
+			engine.extensions.plain.events.on('change:items', changed)
+			engine.extensions.plain.events.on('item:added', added)
+
+			expect(() => source.materialize(engine, mount)).toThrow('string or a finite number')
+			expect(engine.extensions.batch.items).toHaveLength(0)
+			expect(changed).not.toHaveBeenCalled()
+			expect(added).not.toHaveBeenCalled()
+		}
+	})
+
+	it.each([42, {}, null, [0], [1, 2, 3], [0, '30'], Array(2)].map((value) => ({ value })))(
+		'lets Slider reject an invalid interval $value without partially mutating the engine',
+		({ value }) => {
+			const source = new TCollectionInitialSource({
+				initial: { items: [{ value: [0, 30] }, { value }] },
+			})
+			const engine = createEngineSlider()
+			const changed = vi.fn()
+			const added = vi.fn()
+
+			engine.extensions.plain.events.on('change:items', changed)
+			engine.extensions.plain.events.on('item:added', added)
+
+			expect(() => source.materialize(engine, mount)).toThrow('two finite numbers')
+			expect(engine.extensions.batch.items).toHaveLength(0)
+			expect(changed).not.toHaveBeenCalled()
+			expect(added).not.toHaveBeenCalled()
+		},
+	)
 
 	it('uses the same mechanism for Tags selection without a second selection store', () => {
 		const source = new TCollectionInitialSource({
@@ -292,7 +385,8 @@ describe('collection initial source', () => {
 		{ items: null },
 		{ items: [null] },
 		{ items: [new TTabsItem()] },
-		{ items: [{ value: {} }] },
+		{ items: [], panels: [{ value: {} }] },
+		{ items: [], panels: [{ value: [0, 30] }] },
 		{ items: [{ id: 3 }] },
 		{ items: [{ _: [] }] },
 		{ items: [{ active: true }] },

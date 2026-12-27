@@ -344,6 +344,12 @@
       "scope": "so-slider"
     },
     {
+      "name": "so-slider-item",
+      "sources": ["packages/core/src/components/custom/slider/item/item.class.ts"],
+      "description": "Root of one interval on the shared slider track. The same element carries the range class.",
+      "scope": "so-slider-item"
+    },
+    {
       "name": "so-splitter",
       "sources": ["packages/core/src/components/custom/splitter/splitter.class.ts"],
       "description": "Root of the layout that distributes space among Splitter panels.",
@@ -3185,6 +3191,7 @@
     {
       "name": "so-slider__range",
       "sources": [
+        "packages/core/src/components/custom/slider/item/item.class.ts",
         "packages/ui/angular/src/components/slider/slider.component.html",
         "packages/ui/react/src/components/slider/Slider.tsx",
         "packages/ui/solid/src/components/slider/Slider.tsx",
@@ -4917,6 +4924,15 @@
   ],
   "dynamic": [
     {
+      "name": "'--' + key + '-'",
+      "sources": [
+        "packages/core/src/components/custom/slider/collection/extensions/slider/item/item.extension.ts"
+      ],
+      "pattern": "so-slider-item--size-<size> | so-slider-item--variant-<variant>",
+      "scope": "so-slider-item",
+      "description": "Prepared intervals inherit the size and variant of their slider before mount."
+    },
+    {
       "name": "`--size-${e.value}`",
       "sources": [
         "packages/core/src/components/base/stylable/stylable.class.ts",
@@ -5005,6 +5021,15 @@
       "pattern": "data-layer",
       "scope": "Layer root; positive integer",
       "description": "Computed emission: Layer root; positive integer. This source expression is checked explicitly so new dynamic cases require a documented mapping."
+    },
+    {
+      "name": "item.classes.base",
+      "sources": [
+        "packages/core/src/components/custom/slider/collection/extensions/slider/item/item.extension.ts"
+      ],
+      "pattern": "so-slider-item",
+      "scope": "so-slider-item",
+      "description": "The prepared interval keeps the base class of its item."
     },
     {
       "name": "LIST_CONTENT_FIT_ATTRIBUTE",

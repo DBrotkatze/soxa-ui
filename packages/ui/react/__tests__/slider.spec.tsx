@@ -14,12 +14,12 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { StrictMode, act, useState } from 'react'
+import { StrictMode, Suspense, startTransition, act, useState } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { TSlider } from '@soxa-ui/core'
+import { TSlider, TSliderItem, createEngineSlider } from '@soxa-ui/core'
 import type { TSliderValue, TValuePayload } from '@soxa-ui/core'
-import { Label, Slider, type SliderProps } from '@soxa-ui/react'
+import { Field, Label, Slider, type SliderProps } from '@soxa-ui/react'
 import { find, mount, nextFrame, track } from './mount'
 
 afterEach(() => {
@@ -175,17 +175,6 @@ describe('разметка', () => {
 		mount(<Slider value={5} step={[1, 5, 10]} />)
 
 		expect(field().step).toBe('any')
-	})
-
-	it('fills each thumb pair and leaves marks in the gap unselected', () => {
-		mount(<Slider value={[0, 30, 70, 100]} rangeMode="multiple" marks={[{ value: 50 }]} />)
-
-		const ranges = all('.so-slider__range')
-
-		expect(ranges).toHaveLength(2)
-		expect(ranges[0].style.getPropertyValue('--so-slider-range-end')).toBe('30%')
-		expect(ranges[1].style.getPropertyValue('--so-slider-range-start')).toBe('70%')
-		expect(all('.so-slider__mark')[0].dataset.inRange).toBe('false')
 	})
 
 	it('позиции — CSS-переменными: ручка, заливка, метки', () => {
@@ -582,4 +571,163 @@ describe('серверный рендер', () => {
 
 		expect(field(0).value).toBe('21')
 	})
+})
+
+it('renders two intervals and stops at the next item', async () => {
+	mount(
+		<Slider minStepsBetweenThumbs={1}>
+			<Slider.Item value={[0, 30]} />
+			<Slider.Item value={[70, 100]} />
+		</Slider>,
+	)
+	await nextFrame()
+
+	expect(fields().map((input) => input.value)).toEqual(['0', '30', '70', '100'])
+	expect(document.querySelectorAll('.so-slider__range')).toHaveLength(2)
+
+	press(field(1), 'End')
+
+	expect(fields().map((input) => input.value)).toEqual(['0', '69', '70', '100'])
+})
+
+it.each(['items', 'engine', 'initial', 'engine with initial'])(
+	'hydrates %s and keeps the first interval editable',
+	async (mode) => {
+		const items: { value: [number, number] }[] = [{ value: [0, 30] }, { value: [70, 100] }]
+		const engine = mode.includes('engine') ? createEngineSlider({ items }) : undefined
+		const slider = mode.includes('initial') ? (
+			<Slider initial={{ items }} engine={engine} size="lg">
+				<Slider.Item initial={0} />
+				<Slider.Item initial={1} />
+			</Slider>
+		) : engine ? (
+			<Slider engine={engine} size="lg" />
+		) : (
+			<Slider items={items} size="lg" />
+		)
+		const app = <Field label="Price">{slider}</Field>
+		const container = document.createElement('div')
+		const onRecoverableError = vi.fn()
+
+		container.innerHTML = renderToString(app)
+		document.body.append(container)
+
+		expect(engine?.options.get('owner')).toBeUndefined()
+		expect(fields().map((input) => input.value)).toEqual(['0', '30', '70', '100'])
+		expect(
+			all('.so-slider__range').map((fill) =>
+				fill.style.getPropertyValue('--so-slider-range-start'),
+			),
+		).toEqual(['0%', '70%'])
+
+		expect(all('.so-slider-item--size-lg')).toHaveLength(2)
+
+		if (engine) expect(engine.extensions.batch.items[0].size).toBe('normal')
+
+		const id = container.querySelector('label')?.id
+
+		expect(id).toBeTruthy()
+		expect(container.querySelector('.so-slider')?.getAttribute('aria-labelledby')).toBe(id)
+
+		act(() => {
+			track(hydrateRoot(container, app, { onRecoverableError }))
+		})
+		await nextFrame()
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+		expect(all('.so-slider-item--size-lg')).toHaveLength(2)
+
+		press(field(1), 'ArrowRight')
+
+		expect(fields().map((input) => input.value)).toEqual(['0', '31', '70', '100'])
+	},
+)
+
+it('keeps the active engine until a replacement is accepted', async () => {
+	const engine = createEngineSlider({ items: [{ value: [0, 30] }, { value: [70, 100] }] })
+	const hold = new Promise<never>(() => {})
+	const suspended = vi.fn()
+
+	function Wait(): never {
+		suspended(engine.options.get('owner'))
+		throw hold
+	}
+
+	const view = mount(
+		<Suspense fallback={null}>
+			<Slider key="old" engine={engine} />
+		</Suspense>,
+	)
+	await nextFrame()
+
+	const owner = engine.options.get('owner')
+	expect(owner).toBeDefined()
+
+	startTransition(() =>
+		view.render(
+			<Suspense fallback={null}>
+				<Slider key="new" engine={engine} />
+				<Wait />
+			</Suspense>,
+		),
+	)
+	await nextFrame()
+
+	expect(suspended).toHaveBeenCalledWith(owner)
+	expect(engine.options.get('owner')).toBe(owner)
+
+	view.render(
+		<Suspense fallback={null}>
+			<Slider key="accepted" engine={engine} />
+		</Suspense>,
+	)
+	await nextFrame()
+	press(field(1), 'ArrowRight')
+
+	expect(engine.extensions.batch.items[0].value).toEqual([0, 31])
+})
+
+it('retains the keyed interval when its sibling is removed', async () => {
+	const left = new TSliderItem({ name: 'left', value: [0, 30] })
+	const right = new TSliderItem({ name: 'right', value: [70, 100] })
+	const trackBy = (item: { name?: string }) => item.name
+	const view = mount(<Slider items={[left, right]} trackBy={trackBy} />)
+	await nextFrame()
+
+	view.render(<Slider items={[right]} trackBy={trackBy} />)
+	await nextFrame()
+
+	expect(right.rendered).toBe(true)
+	expect(fields().map((input) => input.value)).toEqual(['70', '100'])
+
+	act(() => {
+		right.value = [75, 100]
+	})
+
+	expect(field(0).value).toBe('75')
+})
+
+it('renders the visible intervals in the external engine order', () => {
+	const engine = createEngineSlider({
+		items: [
+			{ name: 'last', value: [70, 100] },
+			{ name: 'hidden', value: [40, 50] },
+			{ name: 'first', value: [0, 30] },
+		],
+	})
+	const { batch, plain } = engine.extensions
+	plain.events.on('items:query:before', (event) => {
+		event.items = event.items.filter((item) => item.name !== 'hidden').reverse()
+	})
+
+	const page = document.createElement('div')
+	page.innerHTML = renderToString(<Slider engine={engine} />)
+
+	expect([...page.querySelectorAll('input')].map((input) => input.value)).toEqual([
+		'0',
+		'30',
+		'70',
+		'100',
+	])
+	expect(batch.items.map((item) => item.name)).toEqual(['last', 'hidden', 'first'])
 })

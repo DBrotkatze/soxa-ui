@@ -44,6 +44,10 @@ import {
 import type { TCollectionEngine } from '@soxa-ui/core'
 import { TCollectionBundlesPlugin } from '@soxa-ui/plugins'
 import {
+	SliderDescriptor,
+	SliderCollectionDescriptor,
+	SliderItemDescriptor,
+	SliderCollectionItemDescriptor,
 	StepperDescriptor,
 	StepperCollectionDescriptor,
 	StepperItemDescriptor,
@@ -134,7 +138,7 @@ import {
 /** Сколько раз элемент монтируется и снимается: утечка растёт с каждым разом. */
 const MOUNTS = 3
 
-/** Состав списка из данных: у элемента из данных `value` есть в любой коллекции. */
+/** Scalar collections use the same keys as the panel fixtures. */
 const SOURCES = [{ value: 'a' }, { value: 'b' }]
 
 /**
@@ -250,6 +254,21 @@ type TCollectionKit = {
 
 /** Коллекции экспорта — ключ по дескриптору фасада элемента. */
 const COLLECTIONS: Readonly<Record<string, TCollectionKit>> = {
+	SliderCollectionItemDescriptor: {
+		list: (items) =>
+			mountList(
+				SliderDescriptor(),
+				SliderCollectionDescriptor(),
+				items.map((_, index) => ({ value: [index, index + 1] })),
+			),
+		item: (elevator, source) =>
+			mountItem(
+				SliderItemDescriptor(),
+				SliderCollectionItemDescriptor(),
+				elevator,
+				'ctrl' in source ? source : { props: { value: [0, 1] } },
+			),
+	},
 	StepperCollectionItemDescriptor: {
 		list: (items) => mountList(StepperDescriptor(), StepperCollectionDescriptor(), items),
 		item: (elevator, source) =>

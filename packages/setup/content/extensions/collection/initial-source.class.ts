@@ -97,7 +97,7 @@ function idOf(source: Readonly<Record<string, unknown>>): string | undefined {
 	return id
 }
 
-/** Validate the captured declaration completely before materialization can mutate an engine. */
+/** Check the declaration shape here. Each item model checks its own value on creation. */
 function sourceOf(value: unknown): ICollectionInitialSource {
 	const snapshot = copy(value)
 
@@ -116,7 +116,6 @@ function sourceOf(value: unknown): ICollectionInitialSource {
 	for (const item of snapshot.items) {
 		if (!isPlain(item)) throw new Error('Collection initial items must be plain objects.')
 
-		valueOf(item)
 		idOf(item)
 
 		if (item._ !== undefined && !isPlain(item._)) {
@@ -221,8 +220,14 @@ export class TCollectionInitialSource {
 			throw new Error('Collection initial source needs an item factory and batch extension.')
 		}
 
-		if (this._external) this._validateExternal(engine)
-		else batch.items = this.source.items
+		if (this._external) {
+			this._validateExternal(engine)
+		} else {
+			// Check every declared item before writing so a later invalid value leaves the engine untouched.
+			for (const item of this.source.items) factory.create(item)
+
+			batch.items = this.source.items
+		}
 
 		const items = batch.items
 
