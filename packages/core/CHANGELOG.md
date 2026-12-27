@@ -1,5 +1,13 @@
 # @soxa-ui/core
 
+## 1.4.2
+
+### Patch Changes
+
+- 5ee7955: Slider accepts independent ranges through `Slider.Item` and `items`. Each item owns its endpoints and supports two-way binding. Existing numeric and flat array values keep their continuous fill. Collection declarations can specify the item value type with `ICollectionInitialSource<TValue>`. Tabs, Tags and Stepper items validate string or number keys on creation and assignment.
+- d849c89: Preserve all numeric keys when creating or updating Tabs, Tags and Stepper items. Serializable initial data still requires finite numbers.
+- 31e655d: Keep data items reusable after removal and warn once when replacing a nonempty collection without trackBy.
+
 ## 1.4.1
 
 ### Patch Changes
