@@ -1,7 +1,7 @@
 # Versioned public documentation source
 
 This directory is the library-owned source format for small, versioned AI
-documentation records. The available release directories are **0.3.0, 0.4.1, 0.4.2, 0.6.0 and 1.0.0**. The separate
+documentation records. The available release directories are **0.3.0, 0.4.1, 0.4.2, 0.6.0, 1.0.0 and 1.4.2**. The separate
 website owns its routes, localization, prose pages, rendering and public
 `llms.txt` endpoints. This format supplies metadata, a minimal shared overview,
 consumer recipes for all six adapters and generated API records; it does not replace those pages.
@@ -359,8 +359,8 @@ with exact published setup 0.6.0. The corpus includes generated API for all six
 adapters and [Vue/Oren examples](./0.6.0/vue-appearance.md) for the new modal
 backdrop and notification views. Other adapter guides for this version remain pending.
 
-`npm run check:mcp-package` verifies the bundled 0.6.0 corpus through the MCP SDK
-and runs the retrieved Vue examples against the exact npm packages in Chromium.
+`npm run check:mcp-package` verifies the bundled 0.6.0 corpus through the MCP SDK.
+The browser check uses the newest bundled corpus.
 
 ## Published 1.0.0 corpus
 
@@ -370,9 +370,17 @@ adapters, including Sidebar, Tree, Guide, Stepper, Splitter and FileUpload.
 The [Vue example](./1.0.0/vue-file-upload.md) exercises FileUpload with native
 form data and keyboard removal.
 
+## Published 1.4.2 corpus
+
+Use [the overview](./1.4.2/overview.md) and [upgrade notes](./1.4.2/release-changes.md)
+with the exact published setup 1.4.2. The generated API covers all six adapters.
+The [Vue Slider example](./1.4.2/vue-slider.md) binds two independent intervals.
+Run `npm run check:mcp-package` to retrieve the latest bundled examples through
+the SDK and verify the keyboard interaction in Chromium.
+
 ## Standalone MCP package
 
-The @soxa-ui/mcp workspace bundles exact 0.3.0, 0.4.1, 0.4.2, 0.6.0 and 1.0.0 JSON corpora.
+The @soxa-ui/mcp workspace bundles exact 0.3.0, 0.4.1, 0.4.2, 0.6.0, 1.0.0 and 1.4.2 JSON corpora.
 See the [package guide](../../packages/mcp/README.md) for installation after
 publication, client configuration and JSON exports for site builds. MCP
 publication uses an independent mcp release scope and requires owner approval.

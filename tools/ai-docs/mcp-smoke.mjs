@@ -6,12 +6,19 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
-import { serve, checkPage, checkReleaseAppearance, checkFileUpload } from './consumer-browser.mjs'
+import {
+	serve,
+	checkPage,
+	checkReleaseAppearance,
+	checkFileUpload,
+	checkSliderIntervals,
+} from './consumer-browser.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const release = documentationRelease(root)
 const { version } = release
-const releaseComponents = version === '1.0.0'
+const sliderItems = version === '1.4.2'
+const releaseComponents = version === '1.0.0' || sliderItems
 const releaseAppearance = version === '0.6.0' || releaseComponents
 const directory = mkdtempSync(join(tmpdir(), 'soxa-mcp-consumer-'))
 const npmCli = process.env.npm_execpath
@@ -79,6 +86,7 @@ try {
 			afterInteractions: async (page) => {
 				if (releaseAppearance) await checkReleaseAppearance(page)
 				if (releaseComponents) await checkFileUpload(page)
+				if (sliderItems) await checkSliderIntervals(page)
 			},
 		})
 	} finally {
@@ -103,6 +111,7 @@ evidence.validation = {
 		'No console/page/request errors',
 		...(releaseAppearance ? ['Dialog backdrop and Oren notification views'] : []),
 		...(releaseComponents ? ['FileUpload native FormData and keyboard removal'] : []),
+		...(sliderItems ? ['Slider independent interval keyboard update'] : []),
 	],
 }
 writeFileSync(join(directory, 'mcp-evidence.json'), JSON.stringify(evidence, null, 2) + '\n')

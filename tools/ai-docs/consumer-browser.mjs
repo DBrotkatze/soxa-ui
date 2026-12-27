@@ -218,6 +218,16 @@ export async function checkFileUpload(page) {
 	assert.equal(await input.evaluate((element) => element.validity.valueMissing), true)
 }
 
+export async function checkSliderIntervals(page) {
+	const intervals = page.getByTestId('intervals')
+	await intervals.filter({ hasText: '0-30 / 70-100' }).waitFor()
+	assert.equal(await page.locator('.so-slider__range').count(), 2)
+
+	await page.getByRole('slider', { name: 'First end', exact: true }).press('ArrowRight')
+
+	await intervals.filter({ hasText: '0-31 / 70-100' }).waitFor()
+}
+
 export async function missingReferences(page) {
 	return page.evaluate(() =>
 		Array.from(

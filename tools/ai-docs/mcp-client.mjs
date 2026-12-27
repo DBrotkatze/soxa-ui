@@ -88,7 +88,10 @@ try {
 				assert.equal(record.api.component, component)
 				assert.equal(record.framework, framework)
 			}
-	const releaseComponents = version === '1.0.0'
+
+	const sliderItems = version === '1.4.2'
+	const releaseComponents = version === '1.0.0' || sliderItems
+
 	if (releaseComponents)
 		for (const framework of ['vue', 'react', 'angular', 'solid', 'svelte', 'webc'])
 			for (const component of [
@@ -104,6 +107,21 @@ try {
 				assert.equal(record.api.component, component)
 				assert.equal(record.framework, framework)
 			}
+
+	if (sliderItems) {
+		for (const framework of ['vue', 'react', 'angular', 'solid', 'svelte', 'webc']) {
+			const slider = await read('get_component', { framework, component: 'slider' })
+			const item = await read('get_component', { framework, component: 'slider-item' })
+
+			assert.ok(slider.api.props.some((prop) => prop.name === 'items'))
+			assert.equal(item.framework, framework)
+			assert.equal(item.version, version)
+			assert.equal(item.api.component, 'slider-item')
+			assert.ok(item.api.props.some((prop) => prop.name === 'value'))
+			assert.ok(item.api.events.some((event) => event.name === 'commit'))
+		}
+	}
+
 	const releaseAppearance = version === '0.6.0' || releaseComponents
 	if (releaseAppearance)
 		for (const framework of ['vue', 'react', 'angular', 'solid', 'svelte', 'webc'])
@@ -145,6 +163,8 @@ try {
 
 	if (releaseComponents)
 		exampleFiles.push(['vue-file-upload', 'file-upload', 'FileUploadExample.vue'])
+
+	if (sliderItems) exampleFiles.push(['vue-slider', 'slider-intervals', 'SliderIntervals.vue'])
 
 	const sources = []
 	for (const [id, exampleId, target] of exampleFiles) {
