@@ -20,14 +20,25 @@ describe.each(cases)('$name item key', ({ create }) => {
 		expect(item.value).toBe('next')
 	})
 
+	it.each([NaN, Infinity, -Infinity])('preserves %s as a numeric model key', (value) => {
+		const item = create(value)
+
+		expect(item.value).toBe(value)
+
+		const other = create('first')
+		other.value = value
+
+		expect(other.value).toBe(value)
+	})
+
 	it('rejects invalid keys before changing the item or notifying the collection', () => {
 		const item = create('first')
 		const emit = vi.spyOn(item.events, 'emit')
 
-		for (const value of [null, true, {}, [0, 30], NaN, Infinity, -Infinity]) {
+		for (const value of [null, true, {}, [0, 30]]) {
 			// @ts-expect-error JavaScript callers can supply a non-scalar key.
-			expect(() => create(value)).toThrow('string or a finite number')
-			expect(() => Reflect.set(item, 'value', value)).toThrow('string or a finite number')
+			expect(() => create(value)).toThrow('string or a number')
+			expect(() => Reflect.set(item, 'value', value)).toThrow('string or a number')
 		}
 
 		expect(item.value).toBe('first')
