@@ -1,5 +1,11 @@
 # @soxa-ui/mcp
 
+## 0.0.4
+
+### Patch Changes
+
+- fe10f5d: Add the exact Soxa UI 1.4.2 documentation corpus with generated API for all six adapters, upgrade guidance and a Vue example for independent Slider intervals.
+
 ## 0.0.3
 
 ### Patch Changes
