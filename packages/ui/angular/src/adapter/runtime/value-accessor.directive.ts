@@ -2,8 +2,11 @@ import {
 	Directive,
 	ElementRef,
 	EventEmitter,
+	Injector,
+	afterNextRender,
 	forwardRef,
 	inject,
+	type AfterRenderRef,
 	type OnDestroy,
 } from '@angular/core'
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms'
@@ -28,6 +31,7 @@ type TFormBinding = Pick<TBinding, 'state' | 'syncInputs' | 'syncEvents' | 'rese
 })
 export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 	private readonly _host = inject<ElementRef<Element>>(ElementRef).nativeElement
+	private readonly _injector = inject(Injector)
 	private _binding?: TFormBinding
 	private _pending: Record<string, unknown> = {}
 	private _writing = 0
@@ -38,6 +42,8 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 	private _panel: Element | null = null
 	/** Whether focus entered the observed panel and has not left it yet. */
 	private _inPanel = false
+	/** Pending one-shot render hook for a panel that opened before teleporting. */
+	private _pendingPanelWatch: AfterRenderRef | null = null
 
 	/** Forms may write before the component's ngOnInit assembles the binding. */
 	initialInputs(): Record<string, unknown> {
@@ -89,6 +95,7 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 	}
 
 	ngOnDestroy(): void {
+		this._cancelPanelWatch()
 		this._unwatchPanel()
 		this._stop?.()
 	}
@@ -133,12 +140,16 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 		})
 
 		this._stop = () => {
+			this._cancelPanelWatch()
 			this._unwatchPanel()
 			stop()
 			subscription.unsubscribe()
 			blurSubscription.unsubscribe()
 			openSubscription.unsubscribe()
 		}
+
+		// Catch panels already open at mount before the first render teleports them.
+		if (this._binding.state()['open'] === true) this._syncOpenPanel()
 	}
 
 	/** Reads the owner marker placed on this instance's teleported panel. */
@@ -195,6 +206,7 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 	private _watchPanel(panel: Element): void {
 		if (this._panel === panel || this._host.contains(panel)) return
 
+		this._cancelPanelWatch()
 		this._unwatchPanel()
 		this._panel = panel
 		panel.addEventListener('focusin', this._onPanelFocusIn)
@@ -211,17 +223,66 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 		this._inPanel = false
 	}
 
+	/** Attaches panel listeners now if teleported, or once after the next render. */
+	private _syncOpenPanel(): void {
+		const panel = this._findPanel()
+
+		if (panel) {
+			this._cancelPanelWatch()
+			this._watchPanel(panel)
+			this._syncActiveInPanel(panel)
+
+			return
+		}
+
+		if (this._ownerAttribute()) this._schedulePanelWatch()
+	}
+
+	/** Waits for teleportRoot's write phase so the panel exists outside the host. */
+	private _schedulePanelWatch(): void {
+		if (this._pendingPanelWatch) return
+
+		this._pendingPanelWatch = afterNextRender(
+			{
+				read: () => {
+					this._pendingPanelWatch = null
+
+					if (this._binding?.state()['open'] !== true) return
+
+					const panel = this._findPanel()
+
+					if (!panel) return
+
+					this._watchPanel(panel)
+					this._syncActiveInPanel(panel)
+				},
+			},
+			{ injector: this._injector },
+		)
+	}
+
+	private _cancelPanelWatch(): void {
+		this._pendingPanelWatch?.destroy()
+		this._pendingPanelWatch = null
+	}
+
+	private _syncActiveInPanel(panel: Element): void {
+		const active = this._host.ownerDocument.activeElement
+
+		if (active instanceof Node && panel.contains(active)) this._inPanel = true
+	}
+
 	/** Keeps panel listeners bound only while the panel is open. */
 	private _onOpenChange(open: unknown): void {
 		if (open === true) {
-			const panel = this._findPanel()
-
-			if (panel) this._watchPanel(panel)
+			this._syncOpenPanel()
 
 			return
 		}
 
 		if (open !== false) return
+
+		this._cancelPanelWatch()
 
 		const wasInPanel = this._inPanel
 		const active = this._host.ownerDocument.activeElement

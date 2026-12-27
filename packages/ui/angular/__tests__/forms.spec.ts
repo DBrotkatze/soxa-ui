@@ -1155,3 +1155,209 @@ describe('portal panel blur', () => {
 		}
 	})
 })
+
+@Component({
+	selector: 'probe-select-initial-open-input',
+	imports: [ReactiveFormsModule, angular.TSelectComponent],
+	template: `
+		<div
+			so-select
+			class="initial-select"
+			[open]="true"
+			[closeOnSelect]="false"
+			[formControl]="control"
+			[items]="items"
+		></div>
+		<button type="button" class="outside">Outside</button>
+	`,
+})
+class SelectInitialOpenInputHost {
+	readonly control = new FormControl<unknown>(null, { updateOn: 'blur' })
+	readonly items = [
+		{ value: 'a', text: 'Alpha' },
+		{ value: 'b', text: 'Beta' },
+	]
+}
+
+@Component({
+	selector: 'probe-select-initial-open-ctrl',
+	imports: [ReactiveFormsModule, angular.TSelectComponent],
+	template: `
+		<div
+			so-select
+			class="initial-select-ctrl"
+			[ctrl]="ctrl"
+			[formControl]="control"
+			[items]="items"
+		></div>
+		<button type="button" class="outside">Outside</button>
+	`,
+})
+class SelectInitialOpenCtrlHost {
+	readonly ctrl = new core.TSelect({ open: true, closeOnSelect: false })
+	readonly control = new FormControl<unknown>(null, { updateOn: 'blur' })
+	readonly items = [
+		{ value: 'a', text: 'Alpha' },
+		{ value: 'b', text: 'Beta' },
+	]
+}
+
+@Component({
+	selector: 'probe-date-picker-initial-open-input',
+	imports: [ReactiveFormsModule, angular.TDatePickerComponent],
+	template: `
+		<div
+			so-date-picker
+			class="initial-picker"
+			[open]="true"
+			[closeOnSelect]="false"
+			[formControl]="control"
+		></div>
+		<button type="button" class="outside">Outside</button>
+	`,
+})
+class DatePickerInitialOpenInputHost {
+	readonly control = new FormControl<unknown>('2026-11-07', { updateOn: 'blur' })
+}
+
+@Component({
+	selector: 'probe-date-picker-initial-open-ctrl',
+	imports: [ReactiveFormsModule, angular.TDatePickerComponent],
+	template: `
+		<div so-date-picker class="initial-picker-ctrl" [ctrl]="ctrl" [formControl]="control"></div>
+		<button type="button" class="outside">Outside</button>
+	`,
+})
+class DatePickerInitialOpenCtrlHost {
+	readonly ctrl = new core.TDatePicker({ open: true, closeOnSelect: false })
+	readonly control = new FormControl<unknown>('2026-11-07', { updateOn: 'blur' })
+}
+
+describe('initially open portal panel blur', () => {
+	it.each([
+		{ name: 'Select with [open]="true"', hostType: SelectInitialOpenInputHost },
+		{ name: 'Select with initially open ctrl', hostType: SelectInitialOpenCtrlHost },
+	])(
+		'$name: reports touched once and commits updateOn blur when leaving panel directly',
+		async ({ hostType }) => {
+			const fixture = TestBed.createComponent<ReactiveHost>(hostType)
+			const host = fixture.componentInstance
+			fixture.detectChanges()
+			await frame()
+			fixture.detectChanges()
+
+			const root: HTMLElement = fixture.nativeElement
+			const controlHost = fixture.debugElement.query(
+				By.directive(ValueAccessorDirective),
+			).nativeElement
+			const outside = root.querySelector<HTMLButtonElement>('.outside')
+			if (!outside) throw new Error('Missing outside button')
+
+			const panel = findOwnPanel(controlHost)
+			const optionB = panel.querySelectorAll<HTMLElement>('[role="option"]')[1]
+			if (!optionB) throw new Error('Missing Select option B')
+
+			const touchedSpy = vi.spyOn(host.control, 'markAsTouched')
+			const values: unknown[] = []
+			host.control.valueChanges.subscribe((value) => values.push(value))
+
+			// Focus enters the initially open panel directly without visiting the host first.
+			optionB.focus()
+			expect(document.activeElement).toBe(optionB)
+			expect(controlHost.contains(panel)).toBe(false)
+			expect(host.control.untouched).toBe(true)
+			expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+			optionB.click()
+			fixture.detectChanges()
+			expect(host.control.untouched).toBe(true)
+			expect(values).toEqual([])
+
+			outside.focus()
+			expect(document.activeElement).toBe(outside)
+			expect(host.control.touched).toBe(true)
+			expect(touchedSpy).toHaveBeenCalledTimes(1)
+			expect(host.control.value).toBe('b')
+			expect(values).toEqual(['b'])
+		},
+	)
+
+	it.each([
+		{ name: 'DatePicker with [open]="true"', hostType: DatePickerInitialOpenInputHost },
+		{ name: 'DatePicker with initially open ctrl', hostType: DatePickerInitialOpenCtrlHost },
+	])(
+		'$name: reports touched once and commits updateOn blur when leaving panel directly',
+		async ({ hostType }) => {
+			const fixture = TestBed.createComponent<ReactiveHost>(hostType)
+			const host = fixture.componentInstance
+			fixture.detectChanges()
+			await frame()
+			fixture.detectChanges()
+			await frame()
+			fixture.detectChanges()
+
+			const root: HTMLElement = fixture.nativeElement
+			const controlHost = fixture.debugElement.query(
+				By.directive(ValueAccessorDirective),
+			).nativeElement
+			const outside = root.querySelector<HTMLButtonElement>('.outside')
+			if (!outside) throw new Error('Missing outside button')
+
+			const panel = findOwnPanel(controlHost)
+			const nextDay = panel.querySelector<HTMLElement>(
+				'.so-calendar-item[aria-label*="November 8, 2026"]',
+			)
+			if (!nextDay) throw new Error('Missing November 8 day cell')
+
+			const touchedSpy = vi.spyOn(host.control, 'markAsTouched')
+			const values: unknown[] = []
+			host.control.valueChanges.subscribe((value) => values.push(value))
+
+			// Focus enters the initially open panel directly without visiting the host first.
+			nextDay.focus()
+			expect(document.activeElement).toBe(nextDay)
+			expect(controlHost.contains(panel)).toBe(false)
+			expect(host.control.untouched).toBe(true)
+			expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+			nextDay.click()
+			fixture.detectChanges()
+			expect(host.control.untouched).toBe(true)
+			expect(values).toEqual([])
+
+			outside.focus()
+			expect(document.activeElement).toBe(outside)
+			expect(host.control.touched).toBe(true)
+			expect(touchedSpy).toHaveBeenCalledTimes(1)
+			expect(host.control.value).toBe('2026-11-08')
+			expect(values).toEqual(['2026-11-08'])
+		},
+	)
+
+	it.each([
+		{ name: 'Select', hostType: SelectInitialOpenCtrlHost },
+		{ name: 'DatePicker', hostType: DatePickerInitialOpenCtrlHost },
+	])('$name: detaches initially open panel listeners on close', async ({ hostType }) => {
+		const fixture = TestBed.createComponent<ReactiveHost & { ctrl: { open: boolean } }>(
+			hostType,
+		)
+		const host = fixture.componentInstance
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const controlHost = fixture.debugElement.query(
+			By.directive(ValueAccessorDirective),
+		).nativeElement
+		const panel = findOwnPanel(controlHost)
+		const touchedSpy = vi.spyOn(host.control, 'markAsTouched')
+
+		host.ctrl.open = false
+		fixture.detectChanges()
+		host.control.reset(null, { emitEvent: false })
+		touchedSpy.mockClear()
+
+		panel.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+	})
+})
