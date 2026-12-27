@@ -590,20 +590,20 @@ it('renders two intervals and stops at the next item', async () => {
 	expect(fields().map((input) => input.value)).toEqual(['0', '69', '70', '100'])
 })
 
-it.each(['items', 'engine', 'initial'])(
+it.each(['items', 'engine', 'initial', 'engine with initial'])(
 	'hydrates %s and keeps the first interval editable',
 	async (mode) => {
 		const items: { value: [number, number] }[] = [{ value: [0, 30] }, { value: [70, 100] }]
-		const engine = mode === 'engine' ? createEngineSlider({ items }) : undefined
-		const slider = engine ? (
-			<Slider engine={engine} />
-		) : mode === 'initial' ? (
-			<Slider initial={{ items }}>
+		const engine = mode.includes('engine') ? createEngineSlider({ items }) : undefined
+		const slider = mode.includes('initial') ? (
+			<Slider initial={{ items }} engine={engine} size="lg">
 				<Slider.Item initial={0} />
 				<Slider.Item initial={1} />
 			</Slider>
+		) : engine ? (
+			<Slider engine={engine} size="lg" />
 		) : (
-			<Slider items={items} />
+			<Slider items={items} size="lg" />
 		)
 		const app = <Field label="Price">{slider}</Field>
 		const container = document.createElement('div')
@@ -619,6 +619,11 @@ it.each(['items', 'engine', 'initial'])(
 				fill.style.getPropertyValue('--so-slider-range-start'),
 			),
 		).toEqual(['0%', '70%'])
+
+		expect(all('.so-slider-item--size-lg')).toHaveLength(2)
+
+		if (engine) expect(engine.extensions.batch.items[0].size).toBe('normal')
+
 		const id = container.querySelector('label')?.id
 
 		expect(id).toBeTruthy()
@@ -630,6 +635,7 @@ it.each(['items', 'engine', 'initial'])(
 		await nextFrame()
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
+		expect(all('.so-slider-item--size-lg')).toHaveLength(2)
 
 		press(field(1), 'ArrowRight')
 
