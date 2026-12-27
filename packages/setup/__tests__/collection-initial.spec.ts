@@ -115,30 +115,49 @@ describe('collection initial source', () => {
 		source.materialize(engine, mount)
 
 		expect(engine.extensions.batch.items[0].value).toEqual([0, 30])
+		expect(Object.isFrozen(engine.extensions.batch.items[0].value)).toBe(false)
 	})
 
 	it.each([
 		{ name: 'Tabs', create: createEngineTabs },
 		{ name: 'Tags', create: createEngineTags },
 		{ name: 'Stepper', create: createEngineStepper },
-	])('lets $name reject non-scalar keys when creating the item', ({ create }) => {
+	])('lets $name reject non-scalar keys without partially mutating the engine', ({ create }) => {
 		for (const value of [{}, [0, 30], null, true]) {
-			const source = new TCollectionInitialSource({ initial: { items: [{ value }] } })
+			const source = new TCollectionInitialSource({
+				initial: { items: [{ value: 'first' }, { value }] },
+			})
 			const engine = create()
+			const changed = vi.fn()
+			const added = vi.fn()
 
-			expect(() => source.materialize(engine, mount)).toThrow('string or a number')
+			engine.extensions.plain.events.on('change:items', changed)
+			engine.extensions.plain.events.on('item:added', added)
+
+			expect(() => source.materialize(engine, mount)).toThrow('string or a finite number')
 			expect(engine.extensions.batch.items).toHaveLength(0)
+			expect(changed).not.toHaveBeenCalled()
+			expect(added).not.toHaveBeenCalled()
 		}
 	})
 
 	it.each([42, {}, null, [0], [1, 2, 3], [0, '30'], Array(2)].map((value) => ({ value })))(
-		'lets Slider reject an invalid interval $value when creating the item',
+		'lets Slider reject an invalid interval $value without partially mutating the engine',
 		({ value }) => {
-			const source = new TCollectionInitialSource({ initial: { items: [{ value }] } })
+			const source = new TCollectionInitialSource({
+				initial: { items: [{ value: [0, 30] }, { value }] },
+			})
 			const engine = createEngineSlider()
+			const changed = vi.fn()
+			const added = vi.fn()
+
+			engine.extensions.plain.events.on('change:items', changed)
+			engine.extensions.plain.events.on('item:added', added)
 
 			expect(() => source.materialize(engine, mount)).toThrow('two finite numbers')
 			expect(engine.extensions.batch.items).toHaveLength(0)
+			expect(changed).not.toHaveBeenCalled()
+			expect(added).not.toHaveBeenCalled()
 		},
 	)
 

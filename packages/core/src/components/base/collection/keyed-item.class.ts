@@ -2,8 +2,8 @@ import { TValueControl } from '../value-control'
 import type { IValueControlProps, TValueControlVariantEvents } from '../value-control'
 
 function assertKey(value: unknown): void {
-	if (typeof value !== 'string' && typeof value !== 'number') {
-		throw new Error('Collection item key must be a string or a number.')
+	if (typeof value !== 'string' && (typeof value !== 'number' || !Number.isFinite(value))) {
+		throw new Error('Collection item key must be a string or a finite number.')
 	}
 }
 

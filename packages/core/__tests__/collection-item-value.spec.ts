@@ -24,10 +24,10 @@ describe.each(cases)('$name item key', ({ create }) => {
 		const item = create('first')
 		const emit = vi.spyOn(item.events, 'emit')
 
-		for (const value of [null, true, {}, [0, 30]]) {
+		for (const value of [null, true, {}, [0, 30], NaN, Infinity, -Infinity]) {
 			// @ts-expect-error JavaScript callers can supply a non-scalar key.
-			expect(() => create(value)).toThrow('string or a number')
-			expect(() => Reflect.set(item, 'value', value)).toThrow('string or a number')
+			expect(() => create(value)).toThrow('string or a finite number')
+			expect(() => Reflect.set(item, 'value', value)).toThrow('string or a finite number')
 		}
 
 		expect(item.value).toBe('first')

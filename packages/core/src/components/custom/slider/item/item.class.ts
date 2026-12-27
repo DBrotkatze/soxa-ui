@@ -31,8 +31,8 @@ export class TSliderItem
 
 		super(props)
 
-		// Each unset interval owns its mutable pair.
-		if (props.value === undefined) this._value = [...TSliderItem.defaultValues.value]
+		// Each interval owns its mutable pair, even when seeded from a frozen initial snapshot.
+		this._value = [this._value[0], this._value[1]]
 
 		this._classes.add('so-slider__range', false)
 	}
@@ -44,6 +44,6 @@ export class TSliderItem
 	override set value(value: TSliderInterval) {
 		TSliderItem.assertValue(value)
 
-		super.value = value
+		super.value = [value[0], value[1]]
 	}
 }

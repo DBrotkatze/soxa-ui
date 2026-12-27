@@ -953,6 +953,22 @@ describe('Slider collection', () => {
 		expect(owner.value).toEqual([0, 30])
 	})
 
+	it('owns its mutable pair on construction, assignment and frozen input', () => {
+		const seeded: [number, number] = [0, 30]
+		const item = new TSliderItem({ value: seeded })
+
+		seeded[1] = 50
+		expect(item.value).toEqual([0, 30])
+		expect(Object.isFrozen(item.value)).toBe(false)
+
+		const assigned = Object.freeze([10, 40]) as [number, number]
+		item.value = assigned
+
+		expect(item.value).toEqual([10, 40])
+		expect(item.value).not.toBe(assigned)
+		expect(Object.isFrozen(item.value)).toBe(false)
+	})
+
 	it('applies owner toggles to an interval that was initially disabled', () => {
 		const owner = slider()
 		const { batch } = createEngineSlider({
