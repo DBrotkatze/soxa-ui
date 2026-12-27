@@ -14,7 +14,9 @@ Use `ICollectionInitialSource<string | number>` for scalar item keys or
 argument keeps the original untyped item records. The initial snapshot checks
 serializability and panel keys. The item models then validate their values,
 just as they do for `items`. Tabs, Tags and Stepper use string or number keys.
-Slider uses pairs of finite numbers.
+Direct model construction and assignment accept any JavaScript number for
+these keys. In `initial`, all numbers must be finite because the snapshot
+must be serializable. Slider interval endpoints must always be finite.
 
 ## Vue Tabs
 

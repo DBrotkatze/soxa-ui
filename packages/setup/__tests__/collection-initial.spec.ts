@@ -134,7 +134,7 @@ describe('collection initial source', () => {
 			engine.extensions.plain.events.on('change:items', changed)
 			engine.extensions.plain.events.on('item:added', added)
 
-			expect(() => source.materialize(engine, mount)).toThrow('string or a finite number')
+			expect(() => source.materialize(engine, mount)).toThrow('string or a number')
 			expect(engine.extensions.batch.items).toHaveLength(0)
 			expect(changed).not.toHaveBeenCalled()
 			expect(added).not.toHaveBeenCalled()
@@ -391,6 +391,9 @@ describe('collection initial source', () => {
 		{ items: [{ _: [] }] },
 		{ items: [{ active: true }] },
 		{ items: [{ selected: true }] },
+		{ items: [{ value: NaN }] },
+		{ items: [{ value: Infinity }] },
+		{ items: [{ value: -Infinity }] },
 		{ items: [{ text: () => 'late' }] },
 		{ items: [], panels: {} },
 		{ items: [], panels: [null] },
