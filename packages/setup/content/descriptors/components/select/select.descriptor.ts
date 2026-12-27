@@ -12,6 +12,7 @@ import type { IInput, ISelectItem, ITags, TTagsCollection } from '@soxa-ui/core'
 import { TSelectKeyboardPlugin, fieldOf } from '@soxa-ui/plugins'
 import { InputControlDescriptor } from '../input-control.descriptor'
 import {
+	ActionPanelPluginDescriptor,
 	ActionPluginDescriptor,
 	CollectionBundlesPluginDescriptor,
 	CollectionElementsPluginDescriptor,
@@ -226,6 +227,8 @@ export const SelectDescriptor = defineDescriptor(() =>
 			// Закрытие по нажатию мимо. Общий слой оверлея, им же потом
 			// воспользуются Menu и Popover
 			DismissPluginDescriptor,
+			// Extend Action's focus boundary to the teleported options panel.
+			ActionPanelPluginDescriptor,
 			// Клик по полю: тумблер в select-only, только стрелка в editable
 			SelectPointerPluginDescriptor,
 			// Клавиатура APG Combobox: открытие, навигация, Escape, набор по буквам

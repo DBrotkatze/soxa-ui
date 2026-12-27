@@ -44,7 +44,7 @@ import type { TRootSpec } from './root/spec'
 import type { SlotDirective } from './slot.directive'
 import { SUBTREE_PRESENT, SubtreeDirective } from './subtree.directive'
 import type { TBinding, TBindingState } from './useAdapter'
-import { ValueAccessorDirective } from './value-accessor.directive'
+import { isFormInitializing, ValueAccessorDirective } from './value-accessor.directive'
 
 /** The component's setup function: assembles its contexts into one binding. */
 export type TSetup<TInstance, TFacade = unknown, TOutputs = unknown, TOwnerFacade = unknown> = (
@@ -231,18 +231,22 @@ export abstract class TComponentBase<
 	ngOnInit(): void {
 		// The first ngOnChanges came before the binding: the assembly applies the
 		// inputs at mount
-		const inputs = { ...this.collectInputs(), ...this._forms?.initialInputs() }
+		const inputs = this.collectInputs()
 
 		if (this._root.tag !== undefined) inputs['tag'] = this._root.tag
 
 		const binding = runInInjectionContext(this._injector, () => this._setup(this.ctrl, inputs))
 
-		this._eventsCleanup = binding.syncEvents((name) =>
-			this._removed() ? undefined : this._createdOutput(name),
-		)
-
 		this._binding.set(binding)
+
+		// Connect forms before template outputs listen so early form writes apply once silently.
 		this._forms?.connect(binding)
+
+		this._eventsCleanup = binding.syncEvents((name) =>
+			this._removed() || isFormInitializing(this._forms)
+				? undefined
+				: this._createdOutput(name),
+		)
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {

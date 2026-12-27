@@ -30,6 +30,7 @@ import { TDatePicker } from '@soxa-ui/core'
 import type { ICalendarItem } from '@soxa-ui/core'
 import { fieldSegmentOf } from '@soxa-ui/plugins'
 import {
+	ActionPanelPluginDescriptor,
 	ActionPluginDescriptor,
 	DatePickerFocusPluginDescriptor,
 	DatePickerIdsPluginDescriptor,
@@ -197,6 +198,8 @@ export const DatePickerDescriptor = defineDescriptor(() =>
 			// Первый фокус — день сетки, Tab замкнут, Escape закрывает. После
 			// dismiss: берёт у него панель и `dismiss`
 			DatePickerFocusPluginDescriptor,
+			// Extend Action's focus boundary to the teleported calendar panel after focus restoration.
+			ActionPanelPluginDescriptor,
 			// `id` панели и `aria-controls` кнопки
 			DatePickerIdsPluginDescriptor,
 			// Имена кнопок очистки и календаря, панели и полей концов и текст

@@ -19,12 +19,14 @@ import type { TValuePayload } from '@soxa-ui/core'
  */
 
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { TControl, TTabs, TTabsItem, TToggleButton, createEngineTabs } from '@soxa-ui/core'
+import { TControl, TSelect, TTabs, TTabsItem, TToggleButton, createEngineTabs } from '@soxa-ui/core'
 import type { IControlProps, ITabsItem, ITabsItemProps } from '@soxa-ui/core'
 import {
+	TActionPanelPlugin,
 	TActionPlugin,
 	TCollectionBundlesPlugin,
 	TCollectionElements,
+	TDismissPlugin,
 	TElementPlugin,
 	TPluginBundle,
 	TToggleButtonPlugin,
@@ -785,6 +787,104 @@ describe('правила узла фокуса', () => {
 
 				expect(focused()).toBe('d')
 			})
+		})
+	})
+
+	describe('own teleported panel focus', () => {
+		async function mountWithPanel(open = false) {
+			const root = document.createElement('div')
+			const input = document.createElement('input')
+			const panel = document.createElement('div')
+			const optionA = document.createElement('button')
+			const optionB = document.createElement('button')
+			const outside = document.createElement('button')
+
+			root.append(input)
+			panel.append(optionA, optionB)
+			document.body.append(root, panel, outside)
+
+			const ctrl = new TSelect({ open })
+			const bundle = new TPluginBundle(ctrl)
+				.use(TElementPlugin)
+				.use(TActionPlugin, { focusTarget: fieldOf })
+				.use(TDismissPlugin)
+				.use(TActionPanelPlugin)
+			const dismiss = pluginOf(bundle, TDismissPlugin)
+			const action = pluginOf(bundle, TActionPlugin)
+
+			for (const [name, value] of Object.entries(dismiss.ownerAttribute)) {
+				panel.setAttribute(name, value)
+			}
+
+			pluginOf(bundle, TElementPlugin).element = root
+			await nextFrame()
+
+			return { ctrl, bundle, action, input, panel, optionA, optionB, outside }
+		}
+
+		it('keeps focused without blur across host and own panel, then blurs once on exit', async () => {
+			const { ctrl, action, input, optionA, optionB, outside } = await mountWithPanel()
+			const blurs = vi.fn()
+
+			action.events.on('blur', blurs)
+
+			input.focus()
+			ctrl.open = true
+
+			expect(ctrl.focused).toBe(true)
+			expect(blurs).toHaveBeenCalledTimes(0)
+
+			optionA.focus()
+			expect(ctrl.focused).toBe(true)
+			expect(blurs).toHaveBeenCalledTimes(0)
+
+			optionB.focus()
+			expect(ctrl.focused).toBe(true)
+			expect(blurs).toHaveBeenCalledTimes(0)
+
+			input.focus()
+			expect(ctrl.focused).toBe(true)
+			expect(blurs).toHaveBeenCalledTimes(0)
+
+			optionA.focus()
+			outside.focus()
+			expect(ctrl.focused).toBe(false)
+			expect(blurs).toHaveBeenCalledTimes(1)
+		})
+
+		it('blurs once when the panel closes while focus stays outside the host', async () => {
+			const { ctrl, action, input, optionA } = await mountWithPanel()
+			const blurs = vi.fn()
+
+			action.events.on('blur', blurs)
+
+			input.focus()
+			ctrl.open = true
+			optionA.focus()
+
+			ctrl.open = false
+
+			expect(ctrl.focused).toBe(false)
+			expect(blurs).toHaveBeenCalledTimes(1)
+		})
+
+		it('tracks direct focus entry into an initially open panel and ignores foreign panels', async () => {
+			const first = await mountWithPanel(true)
+			const second = await mountWithPanel(true)
+			const blurs = vi.fn()
+
+			first.action.events.on('blur', blurs)
+
+			first.optionA.focus()
+			expect(first.ctrl.focused).toBe(true)
+			expect(blurs).toHaveBeenCalledTimes(0)
+
+			second.optionA.focus()
+			expect(first.ctrl.focused).toBe(false)
+			expect(blurs).toHaveBeenCalledTimes(1)
+
+			first.bundle.destroy()
+			second.bundle.destroy()
 		})
 	})
 })
