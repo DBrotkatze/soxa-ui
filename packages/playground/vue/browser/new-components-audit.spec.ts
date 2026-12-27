@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser'
 import { TAlertDialog, createEngineBreadcrumbs } from '@soxa-ui/core'
 import { enUS, ruRU } from '@soxa-ui/plugins'
 import { FRAMEWORKS, loadHost } from '../src/hosts'
+import { locale } from '../src/composables/useLanguage'
 import type { IPreviewHandle, IPreviewHost } from '@soxa-ui/playground-shared'
 import '@soxa-ui/theme-oren'
 import { contrast, opacity } from './colors'
@@ -53,7 +54,7 @@ afterEach(async () => {
 	for (const handle of handles.splice(0).reverse()) handle.unmount()
 	for (const scene of scenes.splice(0)) scene.remove()
 
-	host?.setLocale(ruRU)
+	host?.setLocale(locale.value)
 	document.documentElement.removeAttribute('data-so-theme')
 	await expect.poll(() => document.querySelector('.so-alert-dialog,.so-menu__panel')).toBeNull()
 })

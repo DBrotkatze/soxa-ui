@@ -15,9 +15,14 @@
 
 import { commands } from 'vitest/browser'
 
+let motionReduced = false
+let colorsForced = false
+
 /** "Less motion" mode: `reduce` — the system asks to remove motion. */
-export const reducedMotion = (value: 'reduce' | 'no-preference'): Promise<void> =>
-	commands.emulateMedia({ reducedMotion: value })
+export const reducedMotion = async (value: 'reduce' | 'no-preference'): Promise<void> => {
+	motionReduced = value === 'reduce'
+	await commands.emulateMedia({ reducedMotion: value })
+}
 
 /**
  * Forced colors mode (Windows high contrast): `active` — the system chooses
@@ -25,5 +30,29 @@ export const reducedMotion = (value: 'reduce' | 'no-preference'): Promise<void> 
  * the colors themselves: system keywords (`Highlight`, `GrayText`) take the
  * mode's palette values.
  */
-export const forcedColors = (value: 'active' | 'none'): Promise<void> =>
-	commands.emulateMedia({ forcedColors: value })
+export const forcedColors = async (value: 'active' | 'none'): Promise<void> => {
+	colorsForced = value === 'active'
+	await commands.emulateMedia({ forcedColors: value })
+}
+
+/**
+ * Restores any active media emulation left behind by a test.
+ * No-ops without an RPC round trip when both settings are already at defaults.
+ */
+export const resetMedia = async (): Promise<void> => {
+	if (!motionReduced && !colorsForced) return
+
+	const patch: { reducedMotion?: 'no-preference'; forcedColors?: 'none' } = {}
+
+	if (motionReduced) {
+		motionReduced = false
+		patch.reducedMotion = 'no-preference'
+	}
+
+	if (colorsForced) {
+		colorsForced = false
+		patch.forcedColors = 'none'
+	}
+
+	await commands.emulateMedia(patch)
+}
