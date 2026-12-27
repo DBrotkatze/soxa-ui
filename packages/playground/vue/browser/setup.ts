@@ -63,15 +63,15 @@ afterEach(async () => {
 		// registers for every spec file even when `isolate: false` reuses the module.
 		cleanup()
 
-		// Уведомления `ResizeObserver` и ошибка о недоставленных приходят в шаге
-		// отрисовки кадра, после колбэков `requestAnimationFrame`. Первый кадр
-		// застаёт этот шаг ещё впереди, второй начинается, когда он уже прошёл.
+		// ResizeObserver delivers notifications and reports undelivered ones
+		// after requestAnimationFrame callbacks. Wait for the second callback
+		// so the listener catches any errors from the first frame.
 		await nextFrame()
 		await nextFrame()
 	} finally {
-		// Только `removeEventListener`, не `signal` и не `once`: Vitest считает
-		// чужих слушателей по вызовам `addEventListener`/`removeEventListener`, и
-		// слушатель, снятый мимо них, навсегда выключил бы его учёт ошибок окна.
+		// Vitest tracks external listeners through addEventListener and
+		// removeEventListener. Automatic removal via once or signal would
+		// leave Vitest ignoring window errors after this test.
 		window.removeEventListener('error', collect)
 
 		// Shared Oren specs reuse one iframe (`isolate: false`), so restore

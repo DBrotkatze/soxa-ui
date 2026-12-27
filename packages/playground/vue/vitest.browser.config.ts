@@ -319,11 +319,10 @@ function instancesFor(browser: 'chromium' | 'webkit'): BrowserInstanceOption[] {
 			})
 		}
 
-		// Real scrollbars. In headless Playwright starts Chromium with
-		// `--hide-scrollbars`: the bar isn't drawn and takes no space, and
-		// `innerWidth === documentElement.clientWidth === visualViewport.width`.
-		// While the three bounds coincide, any layout guard at the window edge
-		// is empty (`browser/anchor.spec.ts`, «граница — видимая область»).
+		// Playwright hides scrollbars in headless Chromium by default.
+		// Without a scrollbar, the layout and visual viewports have the same
+		// width, so the viewport boundary tests in browser/anchor.spec.ts
+		// cannot detect panels that would slide under the scrollbar.
 		return playwright({
 			...(contextOptions ? { contextOptions } : {}),
 			launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
