@@ -3,6 +3,8 @@
 Copy component templates into an existing project with a Soxa UI adapter
 in the `^1.3.0` range. CLI 0.0.3 adds ButtonGroup, ButtonGroupItem and MenuButton.
 These templates require a Soxa UI adapter in the `^1.4.1` range.
+CLI 0.0.4 adds `slider-item` for adapters in the `^1.4.2` range. The existing
+`slider` template still works with adapters in the `^1.3.0` range.
 The copied files import the adapter and can be edited in your project.
 Configure a Soxa theme in the application to style the components. Each theme
 defines the allowed `variant` and `view` values for each component. Generated
