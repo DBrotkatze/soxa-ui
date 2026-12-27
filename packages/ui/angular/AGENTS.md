@@ -1683,8 +1683,9 @@ Surfaces with a writable `value` model inherit the generated host directive
 `ValueAccessorDirective`. It provides `NG_VALUE_ACCESSOR`; component classes contain no
 form hooks. The base seeds writes received before assembly. A single exchange subscription
 feeds the existing output emitters and the directive. Form writes suppress the return
-notification. Model changes call `onChange` and focus leaving the host calls `onTouched`. Null resets to the descriptor
-default. The private AOT export is `ɵValueAccessorDirective`.
+notification. Model changes call `onChange` and focus leaving the host and its own teleported
+panel calls `onTouched` once per exit (panel focus listeners are detached on close and destroy).
+Null resets to the descriptor default. The private AOT export is `ɵValueAccessorDirective`.
 
 The integration is checked by `__tests__/forms.spec.ts`: reactive and template-driven forms
 on value controls, formControlName, reset, disabled, touched, updateOn, and automatic coverage

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { Component, signal, ɵgetDirectiveDef } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
@@ -576,5 +576,582 @@ describe('forms lifecycle boundaries', () => {
 		fixture.destroy()
 		host.ctrl.value = 'removed'
 		expect(host.control.value).toBe('disabled')
+	})
+})
+
+function findOwnPanel(host: Element): HTMLElement {
+	const panels = [...document.querySelectorAll<HTMLElement>('[data-owner]')]
+	const match = panels.find(
+		(panel) =>
+			!host.contains(panel) &&
+			(panel.classList.contains('so-select__panel') ||
+				panel.classList.contains('so-date-picker__panel')),
+	)
+
+	if (!match) throw new Error('Missing teleported panel')
+
+	return match
+}
+
+function panelFor(owner: Element, selector: string, index: number): HTMLElement {
+	const panels = [...document.querySelectorAll<HTMLElement>(selector)]
+	const panel = panels[index]
+
+	if (!panel || owner.contains(panel)) {
+		throw new Error(`Missing teleported panel ${selector}[${index}]`)
+	}
+
+	return panel
+}
+
+function trackFocusListeners(target: Element): { active: () => number; restore: () => void } {
+	const active = new Map<string, Set<EventListenerOrEventListenerObject>>()
+	const origAdd = target.addEventListener.bind(target)
+	const origRemove = target.removeEventListener.bind(target)
+	const addSpy = vi.spyOn(target, 'addEventListener')
+	const removeSpy = vi.spyOn(target, 'removeEventListener')
+
+	addSpy.mockImplementation((type, listener, options) => {
+		if ((type === 'focusin' || type === 'focusout') && listener) {
+			let set = active.get(type)
+			if (!set) {
+				set = new Set()
+				active.set(type, set)
+			}
+			set.add(listener)
+		}
+
+		origAdd(type, listener, options)
+	})
+
+	removeSpy.mockImplementation((type, listener, options) => {
+		if ((type === 'focusin' || type === 'focusout') && listener) {
+			active.get(type)?.delete(listener)
+		}
+
+		origRemove(type, listener, options)
+	})
+
+	return {
+		active: () => [...active.values()].reduce((sum, set) => sum + set.size, 0),
+		restore: () => {
+			addSpy.mockRestore()
+			removeSpy.mockRestore()
+		},
+	}
+}
+
+@Component({
+	selector: 'probe-select-panel-blur',
+	imports: [ReactiveFormsModule, angular.TSelectComponent],
+	template: `
+		<div
+			so-select
+			class="first-select"
+			[ctrl]="firstCtrl"
+			[formControl]="firstControl"
+			[items]="items"
+		></div>
+		<div
+			so-select
+			class="second-select"
+			[ctrl]="secondCtrl"
+			[formControl]="secondControl"
+			[items]="items"
+		></div>
+		<button type="button" class="outside">Outside</button>
+	`,
+})
+class SelectPanelBlurHost {
+	readonly firstCtrl = new core.TSelect()
+	readonly secondCtrl = new core.TSelect()
+	readonly firstControl = new FormControl<unknown>(null, { updateOn: 'blur' })
+	readonly secondControl = new FormControl<unknown>(null)
+	readonly items = [
+		{ value: 'a', text: 'Alpha' },
+		{ value: 'b', text: 'Beta' },
+	]
+}
+
+@Component({
+	selector: 'probe-date-picker-panel-blur',
+	imports: [ReactiveFormsModule, angular.TDatePickerComponent],
+	template: `
+		<div
+			so-date-picker
+			class="first-picker"
+			[ctrl]="firstCtrl"
+			[formControl]="firstControl"
+		></div>
+		<div
+			so-date-picker
+			class="second-picker"
+			[ctrl]="secondCtrl"
+			[formControl]="secondControl"
+		></div>
+		<button type="button" class="outside">Outside</button>
+	`,
+})
+class DatePickerPanelBlurHost {
+	readonly firstCtrl = new core.TDatePicker()
+	readonly secondCtrl = new core.TDatePicker()
+	readonly firstControl = new FormControl<unknown>('2026-11-07', { updateOn: 'blur' })
+	readonly secondControl = new FormControl<unknown>('2026-11-10')
+}
+
+describe('portal panel blur', () => {
+	it('Select: keeps untouched across own panel focus moves and commits updateOn blur on exit', async () => {
+		const fixture = TestBed.createComponent(SelectPanelBlurHost)
+		const host = fixture.componentInstance
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const root: HTMLElement = fixture.nativeElement
+		const firstHost = root.querySelector<HTMLElement>('.first-select')
+		const firstInput = firstHost?.querySelector<HTMLInputElement>('input')
+		const outside = root.querySelector<HTMLButtonElement>('.outside')
+		if (!firstHost || !firstInput || !outside) throw new Error('Missing Select host nodes')
+
+		const touchedSpy = vi.spyOn(host.firstControl, 'markAsTouched')
+		const values: unknown[] = []
+		host.firstControl.valueChanges.subscribe((value) => values.push(value))
+
+		firstInput.focus()
+		host.firstCtrl.open = true
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const firstPanel = panelFor(firstHost, '.so-select__panel', 0)
+		const options = [...firstPanel.querySelectorAll<HTMLElement>('[role="option"]')]
+		expect(options.length).toBe(2)
+		expect(firstHost.contains(firstPanel)).toBe(false)
+
+		// Move real focus from field into own panel and between options inside it.
+		options[1].focus()
+		expect(document.activeElement).toBe(options[1])
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+		expect(values).toEqual([])
+
+		options[0].focus()
+		expect(document.activeElement).toBe(options[0])
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+		// Return focus to the field and choose via keyboard before leaving outside.
+		firstInput.focus()
+		expect(document.activeElement).toBe(firstInput)
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+		firstInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+		firstInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+		fixture.detectChanges()
+
+		expect(host.firstCtrl.value).toBe('a')
+		expect(host.firstControl.untouched).toBe(true)
+		expect(host.firstControl.value).toBeNull()
+		expect(values).toEqual([])
+
+		outside.focus()
+		expect(document.activeElement).toBe(outside)
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+		expect(host.firstControl.value).toBe('a')
+		expect(values).toEqual(['a'])
+	})
+
+	it('Select: supports explicit focusout to panel, direct panel exit and option click with updateOn blur', async () => {
+		const fixture = TestBed.createComponent(SelectPanelBlurHost)
+		const host = fixture.componentInstance
+		host.firstCtrl.closeOnSelect = false
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const root: HTMLElement = fixture.nativeElement
+		const firstHost = root.querySelector<HTMLElement>('.first-select')
+		const firstInput = firstHost?.querySelector<HTMLInputElement>('input')
+		const outside = root.querySelector<HTMLButtonElement>('.outside')
+		if (!firstHost || !firstInput || !outside) throw new Error('Missing Select host nodes')
+
+		const touchedSpy = vi.spyOn(host.firstControl, 'markAsTouched')
+		const values: unknown[] = []
+		host.firstControl.valueChanges.subscribe((value) => values.push(value))
+
+		firstInput.focus()
+		host.firstCtrl.open = true
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const firstPanel = panelFor(firstHost, '.so-select__panel', 0)
+		const optionB = firstPanel.querySelectorAll<HTMLElement>('[role="option"]')[1]
+		if (!optionB) throw new Error('Missing Select option')
+
+		// Explicit focusout with panel relatedTarget stays untouched.
+		firstInput.dispatchEvent(
+			new FocusEvent('focusout', { bubbles: true, relatedTarget: optionB }),
+		)
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+		// Clicking an option updates the buffered value without touching while the panel stays open.
+		optionB.click()
+		fixture.detectChanges()
+		expect(host.firstCtrl.value).toBe('b')
+		expect(host.firstControl.untouched).toBe(true)
+		expect(values).toEqual([])
+
+		// Leaving straight from the panel to an external button commits once.
+		optionB.focus()
+		outside.focus()
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+		expect(host.firstControl.value).toBe('b')
+		expect(values).toEqual(['b'])
+
+		// Closing the panel afterward does not report touched a second time.
+		host.firstCtrl.open = false
+		fixture.detectChanges()
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+
+		// Single-select option click after real focus into the panel commits when the panel closes.
+		host.firstCtrl.closeOnSelect = true
+		host.firstControl.reset(null, { emitEvent: false })
+		touchedSpy.mockClear()
+		values.length = 0
+
+		firstInput.focus()
+		host.firstCtrl.open = true
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const optionA = firstPanel.querySelectorAll<HTMLElement>('[role="option"]')[0]
+		if (!optionA) throw new Error('Missing Select option A')
+
+		optionA.focus()
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+		optionA.click()
+		fixture.detectChanges()
+		expect(host.firstCtrl.open).toBe(false)
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+		expect(host.firstControl.value).toBe('a')
+		expect(values).toEqual(['a'])
+	})
+
+	it('Select: treats another instance panel as outside and keeps null blur and internal moves', async () => {
+		const fixture = TestBed.createComponent(SelectPanelBlurHost)
+		const host = fixture.componentInstance
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const root: HTMLElement = fixture.nativeElement
+		const firstHost = root.querySelector<HTMLElement>('.first-select')
+		const secondHost = root.querySelector<HTMLElement>('.second-select')
+		const firstInput = firstHost?.querySelector<HTMLInputElement>('input')
+		if (!firstHost || !secondHost || !firstInput) throw new Error('Missing Select hosts')
+
+		const touchedSpy = vi.spyOn(host.firstControl, 'markAsTouched')
+
+		host.firstCtrl.open = true
+		host.secondCtrl.open = true
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const firstPanel = panelFor(firstHost, '.so-select__panel', 0)
+		const secondPanel = panelFor(secondHost, '.so-select__panel', 1)
+		expect(firstPanel.getAttribute('data-owner')).not.toBe(
+			secondPanel.getAttribute('data-owner'),
+		)
+
+		const firstOption = firstPanel.querySelector<HTMLElement>('[role="option"]')
+		const secondOption = secondPanel.querySelector<HTMLElement>('[role="option"]')
+		if (!firstOption || !secondOption) throw new Error('Missing Select options')
+
+		// Moving inside the same host keeps untouched.
+		firstInput.focus()
+		firstInput.dispatchEvent(
+			new FocusEvent('focusout', { bubbles: true, relatedTarget: firstHost }),
+		)
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+		// Moving from field into a foreign panel calls onTouched once.
+		secondOption.focus()
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+
+		// Moving from own panel into a foreign panel calls onTouched once.
+		host.firstControl.reset(null, { emitEvent: false })
+		touchedSpy.mockClear()
+		firstInput.focus()
+		firstOption.focus()
+		expect(host.firstControl.untouched).toBe(true)
+		secondOption.focus()
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+
+		// Ordinary blur with relatedTarget === null still calls onTouched from host and panel.
+		host.firstControl.reset(null, { emitEvent: false })
+		touchedSpy.mockClear()
+		firstInput.focus()
+		firstInput.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+
+		host.firstControl.reset(null, { emitEvent: false })
+		touchedSpy.mockClear()
+		firstInput.focus()
+		firstOption.focus()
+		firstOption.dispatchEvent(
+			new FocusEvent('focusout', { bubbles: true, relatedTarget: null }),
+		)
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+	})
+
+	it('DatePicker: keeps untouched across panel focus, keyboard navigation and date selection until exit', async () => {
+		const fixture = TestBed.createComponent(DatePickerPanelBlurHost)
+		const host = fixture.componentInstance
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const root: HTMLElement = fixture.nativeElement
+		const firstHost = root.querySelector<HTMLElement>('.first-picker')
+		const segment = firstHost?.querySelector<HTMLElement>('.so-date-input__segment')
+		const trigger = firstHost?.querySelector<HTMLButtonElement>('.so-date-picker__trigger')
+		const outside = root.querySelector<HTMLButtonElement>('.outside')
+		if (!firstHost || !segment || !trigger || !outside) {
+			throw new Error('Missing DatePicker host nodes')
+		}
+
+		const touchedSpy = vi.spyOn(host.firstControl, 'markAsTouched')
+		const values: unknown[] = []
+		host.firstControl.valueChanges.subscribe((value) => values.push(value))
+
+		// Focus the field and open the panel: real focus moves to the calendar day in document.body.
+		segment.focus()
+		trigger.click()
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const firstPanel = panelFor(firstHost, '.so-date-picker__panel', 0)
+		expect(firstHost.contains(firstPanel)).toBe(false)
+		expect(firstPanel.contains(document.activeElement)).toBe(true)
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+		expect(values).toEqual([])
+
+		// Moving focus inside the panel (e.g. paging button and back to grid) keeps untouched.
+		const nextMonth = firstPanel.querySelector<HTMLButtonElement>('.so-calendar__next')
+		const activeDay = document.activeElement
+		if (!nextMonth || !(activeDay instanceof HTMLElement)) {
+			throw new Error('Missing calendar controls')
+		}
+
+		nextMonth.focus()
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+		activeDay.focus()
+		activeDay.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+		)
+		fixture.detectChanges()
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+		// Selecting a date returns focus to the field and keeps untouched until leaving the field.
+		const nextDay = firstPanel.querySelector<HTMLElement>(
+			'.so-calendar-item[aria-label*="November 8, 2026"]',
+		)
+		if (!nextDay) throw new Error('Missing November 8 day cell')
+
+		nextDay.click()
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		expect(host.firstCtrl.open).toBe(false)
+		expect(host.firstCtrl.value).toBe('2026-11-08')
+		expect(firstHost.contains(document.activeElement)).toBe(true)
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+		expect(host.firstControl.value).toBe('2026-11-07')
+		expect(values).toEqual([])
+
+		// Leaving the field to the outside button commits the chosen date once.
+		outside.focus()
+		expect(document.activeElement).toBe(outside)
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+		expect(host.firstControl.value).toBe('2026-11-08')
+		expect(values).toEqual(['2026-11-08'])
+	})
+
+	it('DatePicker: reports touched once when leaving panel directly, dismissing outside or moving to a foreign panel', async () => {
+		const fixture = TestBed.createComponent(DatePickerPanelBlurHost)
+		const host = fixture.componentInstance
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const root: HTMLElement = fixture.nativeElement
+		const firstHost = root.querySelector<HTMLElement>('.first-picker')
+		const secondHost = root.querySelector<HTMLElement>('.second-picker')
+		const segment = firstHost?.querySelector<HTMLElement>('.so-date-input__segment')
+		const trigger = firstHost?.querySelector<HTMLButtonElement>('.so-date-picker__trigger')
+		const outside = root.querySelector<HTMLButtonElement>('.outside')
+		if (!firstHost || !secondHost || !segment || !trigger || !outside) {
+			throw new Error('Missing DatePicker host nodes')
+		}
+
+		const touchedSpy = vi.spyOn(host.firstControl, 'markAsTouched')
+
+		// Direct real focus exit from own panel to outside button.
+		segment.focus()
+		trigger.click()
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const firstPanel = panelFor(firstHost, '.so-date-picker__panel', 0)
+		expect(firstPanel.contains(document.activeElement)).toBe(true)
+		expect(host.firstControl.untouched).toBe(true)
+
+		outside.focus()
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+
+		host.firstCtrl.open = false
+		fixture.detectChanges()
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+
+		// Outside pointerdown dismiss closes the panel without restoring focus and reports touched once.
+		host.firstControl.reset('2026-11-07', { emitEvent: false })
+		touchedSpy.mockClear()
+
+		segment.focus()
+		trigger.click()
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+		expect(firstPanel.contains(document.activeElement)).toBe(true)
+		expect(host.firstControl.untouched).toBe(true)
+
+		outside.dispatchEvent(
+			new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
+		)
+		outside.focus()
+		fixture.detectChanges()
+		expect(host.firstCtrl.open).toBe(false)
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+
+		// Moving focus from own panel to a second DatePicker's panel calls onTouched once.
+		host.firstCtrl.open = true
+		host.secondCtrl.open = true
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const secondPanel = panelFor(secondHost, '.so-date-picker__panel', 1)
+		const firstDay = firstPanel.querySelector<HTMLElement>('.so-calendar-item[tabindex="0"]')
+		const secondDay = secondPanel.querySelector<HTMLElement>('.so-calendar-item[tabindex="0"]')
+		if (!firstDay || !secondDay) throw new Error('Missing focused calendar days')
+
+		host.firstControl.reset('2026-11-07', { emitEvent: false })
+		touchedSpy.mockClear()
+
+		segment.focus()
+		firstDay.focus()
+		expect(host.firstControl.untouched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+		secondDay.focus()
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+
+		// Moving directly from the field into a foreign DatePicker panel calls onTouched once.
+		host.firstControl.reset('2026-11-07', { emitEvent: false })
+		touchedSpy.mockClear()
+
+		segment.focus()
+		secondDay.focus()
+		expect(host.firstControl.touched).toBe(true)
+		expect(touchedSpy).toHaveBeenCalledTimes(1)
+	})
+
+	it.each([
+		{ name: 'Select', hostType: SelectReactive },
+		{ name: 'DatePicker', hostType: DatePickerReactive },
+	])('$name: removes panel listeners on close and destroy', async ({ hostType }) => {
+		const fixture = TestBed.createComponent<ReactiveHost & { ctrl: { open: boolean } }>(
+			hostType,
+		)
+		const host = fixture.componentInstance
+		fixture.detectChanges()
+		await frame()
+		fixture.detectChanges()
+
+		const controlHost = fixture.debugElement.query(
+			By.directive(ValueAccessorDirective),
+		).nativeElement
+		const panel = findOwnPanel(controlHost)
+		const tracker = trackFocusListeners(panel)
+		const touchedSpy = vi.spyOn(host.control, 'markAsTouched')
+
+		try {
+			host.ctrl.open = true
+			fixture.detectChanges()
+			await frame()
+			fixture.detectChanges()
+			expect(tracker.active()).toBeGreaterThan(0)
+
+			// Closing the panel detaches all focus listeners.
+			host.ctrl.open = false
+			fixture.detectChanges()
+			expect(tracker.active()).toBe(0)
+
+			host.control.reset(null, { emitEvent: false })
+			touchedSpy.mockClear()
+			panel.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+			expect(touchedSpy).toHaveBeenCalledTimes(0)
+
+			// Destroying the component while the panel is open detaches all focus listeners.
+			host.ctrl.open = true
+			fixture.detectChanges()
+			await frame()
+			fixture.detectChanges()
+			expect(tracker.active()).toBeGreaterThan(0)
+
+			fixture.destroy()
+			expect(tracker.active()).toBe(0)
+
+			touchedSpy.mockClear()
+			panel.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+			expect(touchedSpy).toHaveBeenCalledTimes(0)
+		} finally {
+			tracker.restore()
+		}
 	})
 })

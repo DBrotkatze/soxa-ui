@@ -9,7 +9,14 @@ import {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms'
 import type { TBinding } from './useAdapter'
 
-/** One forms bridge for every descriptor with a writable value model. */
+type TFormBinding = Pick<TBinding, 'state' | 'syncInputs' | 'syncEvents' | 'resetInputs'>
+
+/**
+ * One forms bridge for every descriptor with a writable value model.
+ *
+ * Keeps focus transitions between the host and its own teleported panel
+ * untouched, and reports blur once when focus leaves either surface.
+ */
 @Directive({
 	providers: [
 		{
@@ -21,19 +28,23 @@ import type { TBinding } from './useAdapter'
 })
 export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 	private readonly _host = inject<ElementRef<Element>>(ElementRef).nativeElement
-	private _binding?: Pick<TBinding, 'syncInputs' | 'syncEvents' | 'resetInputs'>
+	private _binding?: TFormBinding
 	private _pending: Record<string, unknown> = {}
 	private _writing = 0
 	private _onChange?: (value: unknown) => void
 	private _onTouched = () => {}
 	private _stop?: () => void
+	/** Own teleported panel currently observed for focus leaving the control. */
+	private _panel: Element | null = null
+	/** Whether focus entered the observed panel and has not left it yet. */
+	private _inPanel = false
 
 	/** Forms may write before the component's ngOnInit assembles the binding. */
 	initialInputs(): Record<string, unknown> {
 		return this._pending
 	}
 
-	connect(binding: Pick<TBinding, 'syncInputs' | 'syncEvents' | 'resetInputs'>): void {
+	connect(binding: TFormBinding): void {
 		this._binding = binding
 		const pending = this._pending
 		this._pending = {}
@@ -59,14 +70,26 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 		this._onTouched = fn
 	}
 
-	/** Moving between nodes inside one control does not finish its interaction. */
+	/** Moving between the host and its own panel does not finish the interaction. */
 	private _blur(event: FocusEvent): void {
-		if (event.relatedTarget instanceof Node && this._host.contains(event.relatedTarget)) return
+		const next = event.relatedTarget
+
+		if (next instanceof Node && this._host.contains(next)) return
+
+		const panel = this._panelOf(next)
+
+		if (panel) {
+			this._watchPanel(panel)
+			this._inPanel = true
+
+			return
+		}
 
 		this._onTouched()
 	}
 
 	ngOnDestroy(): void {
+		this._unwatchPanel()
 		this._stop?.()
 	}
 
@@ -98,16 +121,136 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 		const blurSubscription = blur.subscribe((event: unknown) => {
 			if (event instanceof FocusEvent) this._blur(event)
 		})
+		const open = new EventEmitter<unknown>()
+		const openSubscription = open.subscribe((value: unknown) => {
+			this._onOpenChange(value)
+		})
 		const stop = this._binding.syncEvents((name) => {
 			if (name === 'valueChange') return emitter
 			if (name === 'soActionBlur') return blur
+			if (name === 'openChange') return open
 			return undefined
 		})
 
 		this._stop = () => {
+			this._unwatchPanel()
 			stop()
 			subscription.unsubscribe()
 			blurSubscription.unsubscribe()
+			openSubscription.unsubscribe()
 		}
+	}
+
+	/** Reads the owner marker placed on this instance's teleported panel. */
+	private _ownerAttribute(): readonly [string, string] | null {
+		const raw: unknown = this._binding?.state()['dismiss_ownerAttribute']
+
+		if (typeof raw !== 'object' || raw === null) return null
+
+		for (const [name, value] of Object.entries(raw)) {
+			if (typeof value === 'string' && value.length > 0) return [name, value]
+		}
+
+		return null
+	}
+
+	/** Returns this instance's own panel containing `target`, or `null`. */
+	private _panelOf(target: EventTarget | null): Element | null {
+		if (!(target instanceof Node)) return null
+
+		const attr = this._ownerAttribute()
+
+		if (!attr) return null
+
+		const [name, value] = attr
+		let current: Element | null = target instanceof Element ? target : target.parentElement
+
+		while (current) {
+			if (current.getAttribute(name) === value) return current
+			current = current.parentElement
+		}
+
+		return null
+	}
+
+	/** Finds this instance's teleported panel outside the host in the same document. */
+	private _findPanel(): Element | null {
+		const attr = this._ownerAttribute()
+
+		if (!attr) return null
+
+		const [name, value] = attr
+
+		// Scan by attribute name and compare exact values to avoid CSS selector escaping.
+		for (const candidate of this._host.ownerDocument.querySelectorAll(`[${name}]`)) {
+			if (candidate.getAttribute(name) === value && !this._host.contains(candidate)) {
+				return candidate
+			}
+		}
+
+		return null
+	}
+
+	/** Observes focus inside an external panel so leaving it reports touched once. */
+	private _watchPanel(panel: Element): void {
+		if (this._panel === panel || this._host.contains(panel)) return
+
+		this._unwatchPanel()
+		this._panel = panel
+		panel.addEventListener('focusin', this._onPanelFocusIn)
+		panel.addEventListener('focusout', this._onPanelFocusOut)
+	}
+
+	/** Stops observing the panel and clears its focus state. */
+	private _unwatchPanel(): void {
+		if (!this._panel) return
+
+		this._panel.removeEventListener('focusin', this._onPanelFocusIn)
+		this._panel.removeEventListener('focusout', this._onPanelFocusOut)
+		this._panel = null
+		this._inPanel = false
+	}
+
+	/** Keeps panel listeners bound only while the panel is open. */
+	private _onOpenChange(open: unknown): void {
+		if (open === true) {
+			const panel = this._findPanel()
+
+			if (panel) this._watchPanel(panel)
+
+			return
+		}
+
+		if (open !== false) return
+
+		const wasInPanel = this._inPanel
+		const active = this._host.ownerDocument.activeElement
+		const returnedToHost = active instanceof Node && this._host.contains(active)
+
+		this._unwatchPanel()
+
+		// Panel closed while focus was inside it without returning to the host
+		// (for example, outside pointerdown dismiss or hiding the focused node).
+		if (wasInPanel && !returnedToHost) this._onTouched()
+	}
+
+	private readonly _onPanelFocusIn = (): void => {
+		this._inPanel = true
+	}
+
+	private readonly _onPanelFocusOut = (event: Event): void => {
+		if (!(event instanceof FocusEvent)) return
+
+		const next = event.relatedTarget
+
+		if (this._panelOf(next) !== null) return
+
+		this._inPanel = false
+
+		if (this._binding?.state()['open'] !== true) this._unwatchPanel()
+
+		if (next instanceof Node && this._host.contains(next)) return
+
+		this._onTouched()
 	}
 }
