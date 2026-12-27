@@ -920,6 +920,55 @@ describe('getProps', () => {
 })
 
 describe('Slider collection', () => {
+	it.each(
+		[42, null, {}, [0], [1, 2, 3], [0, '30'], [NaN, 30], [0, Infinity], Array(2)].map(
+			(value) => ({ value }),
+		),
+	)(
+		'rejects invalid endpoints $value on creation and updates without changing the model',
+		({ value }) => {
+			const item = new TSliderItem({ value: [0, 30] })
+			const changed = vi.fn()
+			item.events.on('change:value', changed)
+
+			// @ts-expect-error JavaScript callers can supply invalid interval data.
+			expect(() => new TSliderItem({ value })).toThrow('two finite numbers')
+			// @ts-expect-error Data sources also pass through the item constructor.
+			expect(() => createEngineSlider({ items: [{ value }] })).toThrow('two finite numbers')
+			expect(() => Reflect.set(item, 'value', value)).toThrow('two finite numbers')
+
+			expect(item.value).toEqual([0, 30])
+			expect(changed).not.toHaveBeenCalled()
+		},
+	)
+
+	it('keeps the previous projection when a mutable pair loses an endpoint', () => {
+		const owner = slider()
+		const item = new TSliderItem({ value: [0, 30] })
+		owner.setRanges([item])
+
+		item.value.pop()
+
+		expect(() => owner.setRanges([item])).toThrow('two finite numbers')
+		expect(owner.value).toEqual([0, 30])
+	})
+
+	it('applies owner toggles to an interval that was initially disabled', () => {
+		const owner = slider()
+		const { batch } = createEngineSlider({
+			owner,
+			items: [{ value: [0, 30], disabled: true }, { value: [70, 100] }],
+		}).extensions
+
+		expect(batch.items.map((item) => item.disabled)).toEqual([true, false])
+
+		owner.disabled = true
+		expect(batch.items.every((item) => item.disabled)).toBe(true)
+
+		owner.disabled = false
+		expect(batch.items.every((item) => !item.disabled)).toBe(true)
+	})
+
 	it('edits one interval and stops at the next item', () => {
 		const owner = slider({ minStepsBetweenThumbs: 1 })
 		const left = new TSliderItem({ value: [0, 30] })

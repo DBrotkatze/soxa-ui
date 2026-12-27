@@ -1,6 +1,7 @@
 import type {
 	IBatchCollectionProps,
 	ICollectionProps,
+	ICollectionInitialProps,
 	TBatchExtension,
 	TCollectionEngine,
 	TFactoryExtension,
@@ -10,7 +11,7 @@ import type {
 	TUniqueExtension,
 } from '../../../base/collection'
 import type { ISlider, TSliderEvents } from '../types'
-import type { ISliderItem, ISliderItemProps } from '../item/types'
+import type { ISliderItem, ISliderItemProps, TSliderInterval } from '../item/types'
 import type { TSliderExtension } from './extensions/slider/slider.extension'
 
 export type TSliderCollectionExtensions = {
@@ -33,6 +34,7 @@ export type TSliderCollectionEngine = TCollectionEngine<any, any>
 export interface ISliderCollectionProps
 	extends
 		ICollectionProps<TSliderCollectionEngine>,
-		IBatchCollectionProps<ISliderItemProps, ISliderItem> {}
+		IBatchCollectionProps<ISliderItemProps, ISliderItem>,
+		ICollectionInitialProps<TSliderInterval> {}
 
 export type TSliderItemExtensionEvents = Pick<TSliderEvents, 'change:ranges'>

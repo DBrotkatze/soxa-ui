@@ -14,12 +14,36 @@ export class TSliderItem
 		value: [0, 0] as TSliderInterval,
 	}
 
+	/** Check both endpoints before a model or its owner's scale can consume them. */
+	static assertValue(value: unknown): void {
+		if (
+			!Array.isArray(value) ||
+			value.length !== 2 ||
+			!Number.isFinite(value[0]) ||
+			!Number.isFinite(value[1])
+		) {
+			throw new Error('Slider item value must contain two finite numbers.')
+		}
+	}
+
 	constructor(props: Partial<ISliderItemProps> = {}) {
+		if (props.value !== undefined) TSliderItem.assertValue(props.value)
+
 		super(props)
 
 		// Each unset interval owns its mutable pair.
 		if (props.value === undefined) this._value = [...TSliderItem.defaultValues.value]
 
 		this._classes.add('so-slider__range', false)
+	}
+
+	override get value(): TSliderInterval {
+		return super.value
+	}
+
+	override set value(value: TSliderInterval) {
+		TSliderItem.assertValue(value)
+
+		super.value = value
 	}
 }

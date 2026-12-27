@@ -19,11 +19,13 @@ import type {
 import { ITEM_CONTEXT_ELEVATOR } from '../../../protected/adapter/elevator/keys'
 import { COLLECTION_INITIAL_ELEVATOR } from './keys'
 import { TCollectionInitialSource } from './initial-source.class'
+import type { ICollectionInitialItemConstructor } from './initial.types'
 
 /** Native adapters retain this object for their owner lifetime; absent input preserves legacy setup. */
 export function createCollectionInitialSource(
 	props: object,
 	panelDefaultValue?: string | number,
+	itemCtor?: ICollectionInitialItemConstructor,
 ): TCollectionInitialSource | undefined {
 	const initial: unknown = Reflect.get(props, 'initial')
 
@@ -40,6 +42,7 @@ export function createCollectionInitialSource(
 		items: Reflect.get(props, 'items'),
 		engine,
 		panelDefaultValue,
+		itemCtor,
 	})
 }
 

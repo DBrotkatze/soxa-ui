@@ -11,7 +11,7 @@
  */
 
 import type { IEntity, TEvented } from '@soxa-ui/core'
-import type { IPluginOwner, TPluginInternalEvents, TPluginOwnerProps } from '@soxa-ui/plugins'
+import type { TPluginInternalEvents } from '@soxa-ui/plugins'
 import type { TUnderscorePropName } from '../naming'
 import type {
 	IComponentDescriptor,
@@ -135,13 +135,25 @@ type TPluginOptions<TInstance> = TInstance extends {
 	: object
 
 /**
- * The contribution selects public members. Read their types from the plugin class
- * once the component supplies its props through polymorphic `this`.
- * Installation options and explicit events are fixed at plugin definition time.
+ * Контракт плагина: состав — из contribution, типы — из класса.
+ *
+ * Входы — незащищённые пропсы, выходы — защищённые, события — карта класса,
+ * суженная до опубликованных имён, как у компонента (`TPublishedEvents`).
+ * Второй записи пропсов и событий рядом с объявлением нет.
  */
-export interface TPluginContractFrom<TInstance, N extends string | undefined, TContribution> {
+export type TPluginContractFrom<TInstance, N extends string | undefined, TContribution> = {
 	options: TPluginOptions<TInstance>
-	props: TPluginInputs<TInstance & IPluginOwner<TPluginOwnerProps<this>>, N, TContribution>
+	props: TNamespacedProps<
+		{
+			-readonly [
+				K in Exclude<
+					keyof TDeclaredProps<TContribution>,
+					TProtectedKey<TDeclaredProps<TContribution>>
+				>
+			]?: TPluginPropValue<TInstance, TDeclaredProps<TContribution>[K], K>
+		},
+		N
+	>
 	events: TNamespacedEvents<
 		Pick<
 			TPublicPluginEvents<TInstance>,
@@ -149,31 +161,17 @@ export interface TPluginContractFrom<TInstance, N extends string | undefined, TC
 		>,
 		N
 	>
-	outputs: TPluginOutputs<TInstance & IPluginOwner<TPluginOwnerProps<this>>, N, TContribution>
-}
-
-type TPluginInputs<TInstance, N extends string | undefined, TContribution> = TNamespacedProps<
-	{
-		-readonly [
-			K in Exclude<
-				keyof TDeclaredProps<TContribution>,
-				TProtectedKey<TDeclaredProps<TContribution>>
+	outputs: TNamespacedProps<
+		{
+			readonly [K in TProtectedKey<TDeclaredProps<TContribution>>]: TPluginPropValue<
+				TInstance,
+				TDeclaredProps<TContribution>[K],
+				K
 			>
-		]?: TPluginPropValue<TInstance, TDeclaredProps<TContribution>[K], K>
-	},
-	N
->
-
-type TPluginOutputs<TInstance, N extends string | undefined, TContribution> = TNamespacedProps<
-	{
-		readonly [K in TProtectedKey<TDeclaredProps<TContribution>>]: TPluginPropValue<
-			TInstance,
-			TDeclaredProps<TContribution>[K],
-			K
-		>
-	},
-	N
->
+		},
+		N
+	>
+}
 
 /* -------------------------------------------------------------------------- */
 /* Вывод в defineComponent: контракт компонента из его опций                   */
@@ -227,28 +225,23 @@ type TIntersection<TUnion> = (TUnion extends unknown ? (part: TUnion) => void : 
 	? TPart
 	: never
 
-/** Resolve inherited declarations against the child's constructor, keeping parent members first. */
-type TInheritedPlugins<TParent extends { plugins: IPluginsContract }, TProps> =
-	TParent extends TContractFrom<infer TOptions>
-		? TPluginsFrom<TOptions, TProps>
-		: TParent['plugins']
-
-type TPluginsPart<TPlugin, K extends keyof IPluginsContract, TProps> = [TPlugin] extends [never]
+/** Одна часть контракта (`props`, `events`, `outputs`) у всех плагинов списка разом. */
+type TPluginsPart<TPlugin, K extends keyof IPluginsContract> = [TPlugin] extends [never]
 	? object
 	: TIntersection<
-				TPlugin extends IPluginDefinition<infer C> ? (C & IPluginOwner<TProps>)[K] : never
+				TPlugin extends IPluginDefinition<infer C> ? C[K] : never
 		  > extends infer TPart extends object
 		? TPart
 		: object
 
-type TOptionsPlugins<TOptions, TProps> = TOptions extends { readonly plugins: readonly (infer P)[] }
-	? { [K in keyof IPluginsContract]: TPluginsPart<P, K, TProps> }
-	: IPluginsContract
-
-type TPluginsFrom<TOptions, TProps = TInstanceProps<TOptionsInstance<TOptions>>> = {
-	[K in keyof IPluginsContract]: TInheritedPlugins<TParentContract<TOptions>, TProps>[K] &
-		TOptionsPlugins<TOptions, TProps>[K]
-}
+/** Сумма контрактов своих плагинов из `plugins`. */
+type TOptionsPlugins<TOptions> = TOptions extends { readonly plugins: readonly (infer TPlugin)[] }
+	? {
+			props: TPluginsPart<TPlugin, 'props'>
+			events: TPluginsPart<TPlugin, 'events'>
+			outputs: TPluginsPart<TPlugin, 'outputs'>
+		}
+	: { props: object; events: object; outputs: object }
 
 /**
  * Контракт дескриптора из опций `defineComponent`: своё поверх родительского.
@@ -257,7 +250,7 @@ type TPluginsFrom<TOptions, TProps = TInstanceProps<TOptionsInstance<TOptions>>>
  * описывают разметку, а разметка у наследника своя, и слоты `extends` ей
  * ничего не обещают.
  */
-export interface TContractFrom<TOptions> {
+export type TContractFrom<TOptions> = {
 	instance: TOptionsInstance<TOptions>
 	eventName:
 		TParentContract<TOptions>['eventName'] | TDeclaredEventName<TOptionsContribution<TOptions>>
@@ -268,7 +261,12 @@ export interface TContractFrom<TOptions> {
 		  >
 		| TProtectedKey<TDeclaredProps<TOptionsContribution<TOptions>>>
 	slots: TDeclaredSlots<TOptionsContribution<TOptions>>
-	plugins: TPluginsFrom<TOptions>
+	plugins: {
+		props: TParentContract<TOptions>['plugins']['props'] & TOptionsPlugins<TOptions>['props']
+		events: TParentContract<TOptions>['plugins']['events'] & TOptionsPlugins<TOptions>['events']
+		outputs: TParentContract<TOptions>['plugins']['outputs'] &
+			TOptionsPlugins<TOptions>['outputs']
+	}
 }
 
 /**

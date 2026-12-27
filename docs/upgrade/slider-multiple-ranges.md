@@ -5,8 +5,10 @@
 Existing sliders keep their current behavior. Use the collection API when
 each interval needs its own value, form name or disabled state.
 
-Slider infers interval pairs from its item type. If you also use Tabs, Tags
-or Stepper, check [the migration for scalar item keys](./collection-initial.md).
+Existing `ICollectionInitialSource` declarations for Tabs, Tags and Stepper
+continue to work. To check scalar keys in a shared declaration, use
+`ICollectionInitialSource<string | number>`. The new Slider input infers
+interval pairs automatically. See [initial collections](../ssr-collections.md).
 
 ## Before
 
@@ -62,8 +64,9 @@ const initial = {
 ```
 
 Pass this object as `:initial="initial"`. The two children can reference
-their intervals with `:initial="0"` and `:initial="1"`. Validate data from
-external sources before passing it in. Each interval needs two finite numbers.
+their intervals with `:initial="0"` and `:initial="1"`. Slider checks each supplied
+pair for two finite numbers before creating the owner. The same check applies
+when creating an item or assigning its value.
 
 Supply intervals in track order. The slider snaps each pair to the scale
 and clamps overlapping endpoints to the preceding interval's end. It keeps

@@ -4,17 +4,17 @@ Tabs, Tags, Stepper and Slider can receive their initial collection as plain
 data through `initial`. The server can read the entire collection before it
 serializes the first child. Use the same declaration for the first client render.
 
-TypeScript checks [string or number keys](upgrade/collection-initial.md) for
-Tabs, Tags and Stepper. Panel keys are always
-strings or numbers. For [Slider intervals](upgrade/slider-multiple-ranges.md),
-TypeScript infers a pair of numbers from the component's `initial` prop.
+For [Slider intervals](upgrade/slider-multiple-ranges.md), TypeScript infers
+a pair of numbers from the component's `initial` prop. Tabs, Tags and Stepper
+continue to accept shared declarations typed as `ICollectionInitialSource`.
 
 For shared declarations, import `ICollectionInitialSource` from your adapter.
 Use `ICollectionInitialSource<string | number>` for scalar item keys or
 `ICollectionInitialSource<[number, number]>` for intervals. Omitting the type
-argument keeps the original untyped item records. At runtime the collection
-checks serializability and panel keys. Callers are responsible for supplying
-valid item values.
+argument keeps the original untyped item records. Before creating the owner,
+the adapter checks that supplied values are strings or numbers for Tabs,
+Tags and Stepper, or pairs of finite numbers for Slider. Panel keys are
+always strings or numbers.
 
 ## Vue Tabs
 

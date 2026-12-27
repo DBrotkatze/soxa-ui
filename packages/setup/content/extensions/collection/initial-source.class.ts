@@ -98,8 +98,8 @@ function idOf(source: Readonly<Record<string, unknown>>): string | undefined {
 }
 
 /** Validate the captured declaration completely before materialization can mutate an engine. */
-function sourceOf(value: unknown): ICollectionInitialSource {
-	const snapshot = copy(value)
+function sourceOf({ initial, itemCtor }: ICollectionInitialOptions): ICollectionInitialSource {
+	const snapshot = copy(initial)
 
 	if (!isPlain(snapshot) || !Array.isArray(snapshot.items)) {
 		throw new Error('Collection initial source must declare an items array.')
@@ -115,6 +115,9 @@ function sourceOf(value: unknown): ICollectionInitialSource {
 
 	for (const item of snapshot.items) {
 		if (!isPlain(item)) throw new Error('Collection initial items must be plain objects.')
+
+		if (!itemCtor) valueOf(item)
+		else if (item.value !== undefined) itemCtor.assertValue(item.value)
 
 		idOf(item)
 
@@ -181,7 +184,7 @@ export class TCollectionInitialSource {
 			throw new Error('Collection initial and items cannot be supplied together.')
 		}
 
-		this.source = sourceOf(options.initial)
+		this.source = sourceOf(options)
 		this._external = options.engine
 		this._panelDefaultValue = options.panelDefaultValue
 

@@ -2,16 +2,6 @@ import type { TEvented } from '@soxa-ui/core'
 import type { ILocaleSource } from '../locale/types'
 import type { TPluginMount } from './mount.class'
 
-declare const ownerProps: unique symbol
-
-/** Component props available to a plugin during descriptor inference only. */
-export interface IPluginOwner<TProps> {
-	readonly [ownerProps]: TProps
-}
-
-/** A standalone plugin has no component to infer props from. */
-export type TPluginOwnerProps<T> = T extends IPluginOwner<infer P> ? P : unknown
-
 /**
  * Контекст, передаваемый плагину при установке.
  */

@@ -1,29 +1,13 @@
+import type { ICollectionInitialSource } from '@soxa-ui/core'
 import { TBasePlugin } from '../../base'
-import type { IPluginContext, TPluginOwnerProps } from '../../base'
+import type { IPluginContext } from '../../base'
 
-/** Untyped sources retain the original record shape for callers sharing a declaration. */
-type TInitialItem<TValue> = Readonly<Record<string, unknown>> &
-	(unknown extends TValue ? object : { readonly value?: Readonly<TValue> })
-
-/** A mount captures the item values once. Panel keys always remain scalar. */
-export interface ICollectionInitialSource<TValue = unknown> {
-	readonly items: readonly TInitialItem<TValue>[]
-	readonly panels?: readonly ICollectionInitialPanel[]
-}
-
-export interface ICollectionInitialPanel {
-	readonly value?: string | number
-	readonly id?: string
-}
-
-/** Both plain item props and models carry the value accepted by the collection. */
-type TItemValue<TPlugin> =
-	TPluginOwnerProps<TPlugin> extends { items?: readonly { value?: infer V }[] } ? V : unknown
+export type { ICollectionInitialSource, ICollectionInitialPanel } from '@soxa-ui/core'
 
 /** Descriptor carriers consume initial input without exposing it as DOM or core state. */
 export class TCollectionInitialPlugin extends TBasePlugin {
 	static defaultValues = { initial: undefined }
-	initial: ICollectionInitialSource<TItemValue<this>> | undefined
+	initial: ICollectionInitialSource | undefined
 }
 
 /** Retains a prepared part's declaration separately from the shared model's live state. */

@@ -29,6 +29,7 @@ import {
 	createEngineSlider,
 	createEngineTabs,
 	createEngineTags,
+	TSliderItem,
 	TTabs,
 	TTabsItem,
 	TTags,
@@ -48,7 +49,7 @@ function tabs(initial: unknown) {
 }
 
 describe('collection initial source', () => {
-	it('infers item values from the owner while preserving shared declarations and scalar panels', () => {
+	it('infers Slider intervals from the collection props and keeps panel keys scalar', () => {
 		type SliderSource = NonNullable<DescriptorAllProps<typeof SliderDescriptor>['initial']>
 
 		const source = { items: [{ value: [0, 30], name: 'first' }] } satisfies SliderSource
@@ -61,24 +62,21 @@ describe('collection initial source', () => {
 			string | number | undefined
 		>()
 
+		expectTypeOf<ICollectionInitialSource<[number, number]>>().toExtend<SliderSource>()
 		expectTypeOf<{ items: { value: [number] }[] }>().not.toExtend<SliderSource>()
 		expectTypeOf<{ items: { value: string }[] }>().not.toExtend<SliderSource>()
 	})
 
-	it('infers scalar keys for every collection with scalar item values', () => {
+	it('keeps existing shared declarations assignable to scalar collections', () => {
 		type TabsSource = NonNullable<DescriptorAllProps<typeof TabsDescriptor>['initial']>
 		type TagsSource = NonNullable<DescriptorAllProps<typeof TagsDescriptor>['initial']>
 		type StepperSource = NonNullable<DescriptorAllProps<typeof StepperDescriptor>['initial']>
-		type ScalarKey = string | number | undefined
 
-		expectTypeOf<TabsSource['items'][number]['value']>().toEqualTypeOf<ScalarKey>()
-		expectTypeOf<TagsSource['items'][number]['value']>().toEqualTypeOf<ScalarKey>()
-		expectTypeOf<StepperSource['items'][number]['value']>().toEqualTypeOf<ScalarKey>()
+		expectTypeOf<ICollectionInitialSource>().toEqualTypeOf<TabsSource>()
+		expectTypeOf<ICollectionInitialSource>().toEqualTypeOf<TagsSource>()
+		expectTypeOf<ICollectionInitialSource>().toEqualTypeOf<StepperSource>()
 		expectTypeOf<ICollectionInitialSource<string | number>>().toExtend<
 			TabsSource & TagsSource & StepperSource
-		>()
-		expectTypeOf<{ items: { value: unknown }[] }>().not.toExtend<
-			TabsSource | TagsSource | StepperSource
 		>()
 	})
 
@@ -110,7 +108,10 @@ describe('collection initial source', () => {
 
 	it('captures interval values by content before materializing Slider items', () => {
 		const value = [0, 30]
-		const source = new TCollectionInitialSource({ initial: { items: [{ value }] } })
+		const source = new TCollectionInitialSource({
+			initial: { items: [{ value }] },
+			itemCtor: TSliderItem,
+		})
 		const engine = createEngineSlider()
 
 		value[1] = 50
@@ -343,6 +344,8 @@ describe('collection initial source', () => {
 		{ items: null },
 		{ items: [null] },
 		{ items: [new TTabsItem()] },
+		{ items: [{ value: {} }] },
+		{ items: [{ value: [0, 30] }] },
 		{ items: [], panels: [{ value: {} }] },
 		{ items: [], panels: [{ value: [0, 30] }] },
 		{ items: [{ id: 3 }] },

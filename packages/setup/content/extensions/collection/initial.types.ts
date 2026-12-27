@@ -1,6 +1,7 @@
 /**
  * Contracts of the owner-local initial source, document links and materialization.
  */
+import type { TComponentCtor } from '../../../protected/define'
 import type { TElevatorFactory } from '../../../protected/adapter/elevator'
 import type { TCollectionInitialSource } from './initial-source.class'
 import type { TCollectionEngine } from '@soxa-ui/core'
@@ -16,7 +17,13 @@ export interface ICollectionInitialLink {
 	readonly panelFallbackId?: string
 }
 
+/** The item class can check a declared value before any model is constructed. */
+export interface ICollectionInitialItemConstructor extends TComponentCtor {
+	assertValue(value: unknown): void
+}
+
 export interface ICollectionInitialOptions {
+	readonly itemCtor?: ICollectionInitialItemConstructor
 	readonly initial: unknown
 	readonly items?: unknown
 	readonly engine?: TCollectionEngine<any, any>

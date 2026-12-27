@@ -1,3 +1,4 @@
+import { TSliderItem } from './item/item.class'
 import type { ISliderItem } from './item/types'
 import { TValueControl } from '../../base/value-control'
 import type { TDefaultValues } from '../../base/component'
@@ -634,7 +635,11 @@ export default class TSlider
 		const styles = new Map<number, TSliderStyle>()
 
 		for (const item of items) {
-			const [a, b] = item.value
+			// A consumer can mutate a pair in place between projections.
+			const interval = item.value
+			TSliderItem.assertValue(interval)
+
+			const [a, b] = interval
 			const lower = this._scale.snap(a)
 			const upper = this._scale.snap(b)
 			const start = Math.max(values.at(-1) ?? this._scale.first, Math.min(lower, upper))

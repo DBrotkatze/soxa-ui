@@ -8,7 +8,6 @@ export const CollectionInitialPluginDescriptor = definePlugin({
 	ctor: TCollectionInitialPlugin,
 	contribution: { props: { initial: { type: Object } } },
 })
-
 export const CollectionInitialPartPluginDescriptor = definePlugin({
 	ctor: TCollectionInitialPartPlugin,
 	contribution: { props: { initial: { type: Number } } },
