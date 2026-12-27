@@ -12,8 +12,6 @@ import {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms'
 import type { TBinding } from './useAdapter'
 
-type TFormBinding = Pick<TBinding, 'state' | 'syncInputs' | 'syncEvents' | 'resetInputs'>
-
 /**
  * One forms bridge for every descriptor with a writable value model.
  *
@@ -32,7 +30,7 @@ type TFormBinding = Pick<TBinding, 'state' | 'syncInputs' | 'syncEvents' | 'rese
 export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 	private readonly _host = inject<ElementRef<Element>>(ElementRef).nativeElement
 	private readonly _injector = inject(Injector)
-	private _binding?: TFormBinding
+	private _binding?: Pick<TBinding, 'syncInputs' | 'syncEvents' | 'resetInputs'>
 	private _pending: Record<string, unknown> = {}
 	private _writing = 0
 	private _onChange?: (value: unknown) => void
@@ -50,7 +48,7 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 		return this._pending
 	}
 
-	connect(binding: TFormBinding): void {
+	connect(binding: Pick<TBinding, 'syncInputs' | 'syncEvents' | 'resetInputs'>): void {
 		this._binding = binding
 		const pending = this._pending
 		this._pending = {}
@@ -149,12 +147,27 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 		}
 
 		// Catch panels already open at mount before the first render teleports them.
-		if (this._binding.state()['open'] === true) this._syncOpenPanel()
+		if (this._stateValue('open') === true) this._syncOpenPanel()
+	}
+
+	/** Reads a key from the connected binding's state signal when available. */
+	private _stateValue(key: string): unknown {
+		if (!this._binding) return undefined
+
+		const read: unknown = Reflect.get(this._binding, 'state')
+
+		if (typeof read !== 'function') return undefined
+
+		const snapshot: unknown = read.call(this._binding)
+
+		return typeof snapshot === 'object' && snapshot !== null
+			? Reflect.get(snapshot, key)
+			: undefined
 	}
 
 	/** Reads the owner marker placed on this instance's teleported panel. */
 	private _ownerAttribute(): readonly [string, string] | null {
-		const raw: unknown = this._binding?.state()['dismiss_ownerAttribute']
+		const raw: unknown = this._stateValue('dismiss_ownerAttribute')
 
 		if (typeof raw !== 'object' || raw === null) return null
 
@@ -247,7 +260,7 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 				read: () => {
 					this._pendingPanelWatch = null
 
-					if (this._binding?.state()['open'] !== true) return
+					if (this._stateValue('open') !== true) return
 
 					const panel = this._findPanel()
 
@@ -308,7 +321,7 @@ export class ValueAccessorDirective implements ControlValueAccessor, OnDestroy {
 
 		this._inPanel = false
 
-		if (this._binding?.state()['open'] !== true) this._unwatchPanel()
+		if (this._stateValue('open') !== true) this._unwatchPanel()
 
 		if (next instanceof Node && this._host.contains(next)) return
 
