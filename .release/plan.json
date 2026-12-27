@@ -1,61 +1,13 @@
 {
   "schemaVersion": 1,
-  "scope": "components",
+  "scope": "cli",
   "packages": [
     {
-      "name": "@soxa-ui/angular",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
-    },
-    {
-      "name": "@soxa-ui/core",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
-    },
-    {
-      "name": "@soxa-ui/setup",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
-    },
-    {
-      "name": "@soxa-ui/plugins",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
-    },
-    {
-      "name": "@soxa-ui/vue",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
-    },
-    {
-      "name": "@soxa-ui/react",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
-    },
-    {
-      "name": "@soxa-ui/solid",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
-    },
-    {
-      "name": "@soxa-ui/svelte",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
-    },
-    {
-      "name": "@soxa-ui/webc",
-      "version": "1.4.2",
-      "previousVersion": "1.4.1",
-      "scope": "components"
+      "name": "@soxa-ui/cli",
+      "version": "0.0.4",
+      "previousVersion": "0.0.3",
+      "scope": "cli"
     }
   ],
-  "upgradeGuide": "docs/upgrade/1.4.2.md"
+  "upgradeGuide": "docs/upgrade/cli-0.0.4.md"
 }

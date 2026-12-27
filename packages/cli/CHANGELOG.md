@@ -1,5 +1,11 @@
 # @soxa-ui/cli
 
+## 0.0.4
+
+### Patch Changes
+
+- 62cad0c: Add SliderItem to the catalog for all six adapters. Generating `slider-item` requires an adapter in the `^1.4.2` range. Existing templates retain their previous minimum versions.
+
 ## 0.0.3
 
 ### Patch Changes
