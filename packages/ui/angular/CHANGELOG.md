@@ -1,5 +1,19 @@
 # @soxa-ui/angular
 
+## 1.4.2
+
+### Patch Changes
+
+- d919d6f: Angular: prevent MenuButton from rendering a projected trigger and keep its arrow icon in sync with the button size.
+- 5ee7955: Slider accepts independent ranges through `Slider.Item` and `items`. Each item owns its endpoints and supports two-way binding. Existing numeric and flat array values keep their continuous fill. Collection declarations can specify the item value type with `ICollectionInitialSource<TValue>`. Tabs, Tags and Stepper items validate string or number keys on creation and assignment.
+- 3de7d9e: Keep the published MenuButton declaration intact when rendering its built-in trigger.
+- Updated dependencies [5ee7955]
+- Updated dependencies [d849c89]
+- Updated dependencies [31e655d]
+  - @soxa-ui/core@1.4.2
+  - @soxa-ui/setup@1.4.2
+  - @soxa-ui/plugins@1.4.2
+
 ## 1.4.1
 
 ### Patch Changes
