@@ -1,7 +1,7 @@
 # Versioned public documentation source
 
 This directory is the library-owned source format for small, versioned AI
-documentation records. The available release directories are **0.3.0, 0.4.1, 0.4.2, 0.6.0, 1.0.0 and 1.4.2**. The separate
+documentation records. The available release directories are **0.3.0, 0.4.1, 0.4.2, 0.6.0, 1.0.0, 1.4.2 and 1.4.3**. The separate
 website owns its routes, localization, prose pages, rendering and public
 `llms.txt` endpoints. This format supplies metadata, a minimal shared overview,
 consumer recipes for all six adapters and generated API records; it does not replace those pages.
@@ -378,9 +378,18 @@ The [Vue Slider example](./1.4.2/vue-slider.md) binds two independent intervals.
 Run `npm run check:mcp-package` to retrieve the latest bundled examples through
 the SDK and verify the keyboard interaction in Chromium.
 
+## Published 1.4.3 corpus
+
+The [upgrade notes](./1.4.3/release-changes.md) cover whole-row hover, focus
+in teleported panels and Angular Forms. The API for all six adapters comes
+from the published setup 1.4.3. See the [ListBox example](./1.4.3/vue-list-pointer.md)
+for per-list registration and the external component contract.
+Run `SOXA_DOCS_VERSION=1.4.3 npm run check:ai-docs:mcp` to retrieve the
+example through MCP and verify pointer interaction in Chromium.
+
 ## Standalone MCP package
 
-The @soxa-ui/mcp workspace bundles exact 0.3.0, 0.4.1, 0.4.2, 0.6.0, 1.0.0 and 1.4.2 JSON corpora.
+The @soxa-ui/mcp workspace bundles exact 0.3.0, 0.4.1, 0.4.2, 0.6.0, 1.0.0, 1.4.2 and 1.4.3 JSON corpora.
 See the [package guide](../../packages/mcp/README.md) for installation after
 publication, client configuration and JSON exports for site builds. MCP
 publication uses an independent mcp release scope and requires owner approval.

@@ -228,6 +228,31 @@ export async function checkSliderIntervals(page) {
 	await intervals.filter({ hasText: '0-31 / 70-100' }).waitFor()
 }
 
+export async function checkListPointer(page) {
+	const list = page.getByRole('listbox', { name: 'City preview' })
+	const oslo = list.getByRole('option', { name: 'Oslo' })
+	const preview = page.getByTestId('city-preview')
+
+	await oslo.scrollIntoViewIfNeeded()
+	const row = await oslo.boundingBox()
+	const label = await oslo.getByText('Oslo', { exact: true }).boundingBox()
+
+	const x = row.width - 8
+	assert.ok(row.x + x > label.x + label.width)
+	await oslo.hover({ position: { x, y: row.height / 2 } })
+	assert.equal(await preview.textContent(), 'Oslo')
+
+	await oslo.getByText('Oslo', { exact: true }).hover()
+	assert.equal(await preview.textContent(), 'Oslo')
+
+	await list.getByRole('option', { name: 'Rome' }).hover()
+	assert.equal(await preview.textContent(), 'Rome')
+	assert.equal(await list.getByRole('option', { selected: true }).count(), 0)
+
+	await preview.hover()
+	assert.equal(await preview.textContent(), 'No preview')
+}
+
 export async function missingReferences(page) {
 	return page.evaluate(() =>
 		Array.from(

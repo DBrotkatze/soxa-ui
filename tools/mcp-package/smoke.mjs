@@ -10,6 +10,7 @@ import {
 	checkPage,
 	checkReleaseAppearance,
 	checkSliderIntervals,
+	checkListPointer,
 	serve,
 } from '../ai-docs/consumer-browser.mjs'
 import { registryVersion } from '../release-notes/release-notes.mjs'
@@ -87,7 +88,7 @@ if (registry) {
 assert.equal(Object.keys(installedManifest.dependencies ?? {}).length, 0)
 const catalog = JSON.parse(readFileSync(join(installed, 'dist/catalog.json')))
 assert.equal(catalog.packageVersion, manifest.version)
-const libraryVersions = ['0.3.0', '0.4.1', '0.4.2', '0.6.0', '1.0.0', '1.4.2']
+const libraryVersions = ['0.3.0', '0.4.1', '0.4.2', '0.6.0', '1.0.0', '1.4.2', '1.4.3']
 assert.deepEqual(
 	catalog.versions.map((v) => v.libraryVersion),
 	libraryVersions,
@@ -204,6 +205,7 @@ try {
 				await checkReleaseAppearance(page)
 				await checkFileUpload(page)
 				await checkSliderIntervals(page)
+				await checkListPointer(page)
 			},
 		})
 	} finally {
@@ -236,9 +238,9 @@ const evidence = {
 		offlineRuntime: 'passed',
 		unknownVersions: 'passed',
 		sdk: 'passed',
-		vue142Types: 'passed',
-		vue142Production: 'passed',
-		vue142Chromium: 'passed',
+		vue143Types: 'passed',
+		vue143Production: 'passed',
+		vue143Chromium: 'passed',
 	},
 	editor: 'not-tested',
 	directory,

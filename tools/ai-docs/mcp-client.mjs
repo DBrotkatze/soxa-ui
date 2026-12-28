@@ -89,7 +89,8 @@ try {
 				assert.equal(record.framework, framework)
 			}
 
-	const sliderItems = version === '1.4.2'
+	const listPointer = version === '1.4.3'
+	const sliderItems = version === '1.4.2' || listPointer
 	const releaseComponents = version === '1.0.0' || sliderItems
 
 	if (releaseComponents)
@@ -165,6 +166,12 @@ try {
 		exampleFiles.push(['vue-file-upload', 'file-upload', 'FileUploadExample.vue'])
 
 	if (sliderItems) exampleFiles.push(['vue-slider', 'slider-intervals', 'SliderIntervals.vue'])
+
+	if (listPointer) {
+		const guide = await read('get_document', { id: 'vue-list-pointer' })
+		assert.match(guide.content, /ListPointerPluginDescriptor/)
+		exampleFiles.push(['vue-list-pointer', 'list-pointer', 'ListPointer.vue'])
+	}
 
 	const sources = []
 	for (const [id, exampleId, target] of exampleFiles) {

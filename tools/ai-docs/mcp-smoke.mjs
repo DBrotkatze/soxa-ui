@@ -12,12 +12,14 @@ import {
 	checkReleaseAppearance,
 	checkFileUpload,
 	checkSliderIntervals,
+	checkListPointer,
 } from './consumer-browser.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const release = documentationRelease(root)
 const { version } = release
-const sliderItems = version === '1.4.2'
+const listPointer = version === '1.4.3'
+const sliderItems = version === '1.4.2' || listPointer
 const releaseComponents = version === '1.0.0' || sliderItems
 const releaseAppearance = version === '0.6.0' || releaseComponents
 const directory = mkdtempSync(join(tmpdir(), 'soxa-mcp-consumer-'))
@@ -87,6 +89,7 @@ try {
 				if (releaseAppearance) await checkReleaseAppearance(page)
 				if (releaseComponents) await checkFileUpload(page)
 				if (sliderItems) await checkSliderIntervals(page)
+				if (listPointer) await checkListPointer(page)
 			},
 		})
 	} finally {
@@ -112,6 +115,7 @@ evidence.validation = {
 		...(releaseAppearance ? ['Dialog backdrop and Oren notification views'] : []),
 		...(releaseComponents ? ['FileUpload native FormData and keyboard removal'] : []),
 		...(sliderItems ? ['Slider independent interval keyboard update'] : []),
+		...(listPointer ? ['ListBox whole-row hover and reset'] : []),
 	],
 }
 writeFileSync(join(directory, 'mcp-evidence.json'), JSON.stringify(evidence, null, 2) + '\n')
