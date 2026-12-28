@@ -10,6 +10,7 @@ import {
 	checkPage,
 	checkReleaseAppearance,
 	checkSliderIntervals,
+	checkListPointer,
 	serve,
 } from '../ai-docs/consumer-browser.mjs'
 import { registryVersion } from '../release-notes/release-notes.mjs'
@@ -60,8 +61,8 @@ if (!registry) {
 		/^(?:package.json|README.md|LICENSE|CHANGELOG.md|dist\/(?:cli.mjs|mcp.mjs|mcp-catalog.mjs|mcp-tools.mjs|corpus.mjs|catalog.json|corpora\/[^/]+\/(?:index.json|documents\/[^/]+.json)))$/
 	for (const file of packed.files) assert.match(file.path, allowed)
 
-	// Six exact corpora occupy about 5.86 MiB in the npm archive.
-	assert.ok(packed.size < 6 * 1024 * 1024, 'Unexpected archive growth')
+	// Seven exact corpora occupy about 6.87 MiB in the npm archive.
+	assert.ok(packed.size < 7 * 1024 * 1024, 'Unexpected archive growth')
 	spec = join(directory, packed.filename)
 }
 put('package.json', {
@@ -87,7 +88,7 @@ if (registry) {
 assert.equal(Object.keys(installedManifest.dependencies ?? {}).length, 0)
 const catalog = JSON.parse(readFileSync(join(installed, 'dist/catalog.json')))
 assert.equal(catalog.packageVersion, manifest.version)
-const libraryVersions = ['0.3.0', '0.4.1', '0.4.2', '0.6.0', '1.0.0', '1.4.2']
+const libraryVersions = ['0.3.0', '0.4.1', '0.4.2', '0.6.0', '1.0.0', '1.4.2', '1.4.3']
 assert.deepEqual(
 	catalog.versions.map((v) => v.libraryVersion),
 	libraryVersions,
@@ -204,6 +205,7 @@ try {
 				await checkReleaseAppearance(page)
 				await checkFileUpload(page)
 				await checkSliderIntervals(page)
+				await checkListPointer(page)
 			},
 		})
 	} finally {
@@ -236,9 +238,9 @@ const evidence = {
 		offlineRuntime: 'passed',
 		unknownVersions: 'passed',
 		sdk: 'passed',
-		vue142Types: 'passed',
-		vue142Production: 'passed',
-		vue142Chromium: 'passed',
+		vue143Types: 'passed',
+		vue143Production: 'passed',
+		vue143Chromium: 'passed',
 	},
 	editor: 'not-tested',
 	directory,

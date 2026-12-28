@@ -2,15 +2,16 @@
 
 Read-only stdio MCP for Soxa UI. The package includes canonical JSON documents
 and generated API from the exact published setup artifacts for **0.3.0, 0.4.1,
-0.4.2, 0.6.0, 1.0.0 and 1.4.2**. No checkout or corpus build is required by consumers. After npm
+0.4.2, 0.6.0, 1.0.0, 1.4.2 and 1.4.3**. No checkout or corpus build is required by consumers. After npm
 has installed the package, server execution requires no network.
 
 Requires Node **^22.12.0 || ^24 || >=26**. MCP package versions are independent
 of library versions and documentation revisions. Start with list_versions and
 choose an exact version, audience and framework. Unknown versions and latest
-are rejected. The 1.4.2 corpus has generated API for all six adapters,
-including SliderItem, ButtonGroup and MenuButton. It includes upgrade notes,
-Oren guidance and a Vue example with two independent Slider intervals. Read the catalog's coverage
+are rejected. The 1.4.3 corpus includes generated API for all six adapters,
+upgrade notes and a Vue example that previews a ListBox row on hover.
+Request document `vue-list-pointer` and example `list-pointer` to see how to
+install `TListPointerPlugin` on a single list. Read the catalog's coverage
 and provenance for each exact library version.
 
 ## Connect
