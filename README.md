@@ -13,8 +13,8 @@ render it in Vue, React, Angular, Svelte, Solid and Web Components.**
 [![npm](https://img.shields.io/npm/v/@soxa-ui/core?label=npm)](https://www.npmjs.com/org/soxa-ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Soxa UI 1.4.2** adds independent Slider intervals across all six adapters.
-> Use [Slider items](docs/upgrade/slider-multiple-ranges.md) to bind each pair of endpoints separately.
+> **Soxa UI 1.4.3** adds [opt-in whole-row hover](packages/plugins/README.md#whole-row-pointer-hover) for collections.
+> It fixes Angular Forms initialization and focus tracking across teleported panels.
 > Sidebar, Tree, Guide, Stepper, Splitter and FileUpload are included across all six adapters.
 > Every released component in [the component table](#components) is available in all six adapters:
 > Vue, React, Angular, Svelte, Solid and Web Components. The public API has been frozen since the first beta;
@@ -100,9 +100,9 @@ dependency on that same version. A theme and an icon pack have versions of their
 the range of library versions they work with, which npm checks on install. Then plug in the theme
 and the icons at the application entry point, as shown below.
 
-The stable release includes component packages at `1.4.2`, Theme Base `0.8.6`,
+The stable release includes component packages at `1.4.3`, Theme Base `0.8.6`,
 Oren `0.8.7`, Burg `0.5.6` and both icon packs at `0.3.6`. See the
-[1.4.2 upgrade guide](docs/upgrade/1.4.2.md).
+[1.4.3 upgrade guide](docs/upgrade/1.4.3.md).
 
 ## Add components with the CLI
 
@@ -344,7 +344,7 @@ release that includes the component in at least one adapter. `0.3.0` is the firs
 | Drawer          | Swipeable panel at a screen or container edge, with configurable backdrop                                     | *          | 0.3.0   |
 | Toasts          | Queued notifications with configurable views, auto-dismiss with a pause and swipe to close                    | *          | 0.3.0   |
 | Scroller        | Single-row strip of any content, paged with two buttons                                                       | *          | 0.3.0   |
-| ListBox         | List with single or multiple selection                                                                        | *          | 0.3.0   |
+| ListBox         | List with single or multiple selection and optional whole-row hover                                           | *          | 0.3.0   |
 | Table           | Table: columns as data, sorting by column headers, row selection with checkboxes                              | *          | 0.3.0   |
 | Tabs            | Tabs: a tab list and panels linked by value                                                                   | *          | 0.3.0   |
 | Tags            | Tag set: close buttons, optional selection                                                                    | *          | 0.3.0   |

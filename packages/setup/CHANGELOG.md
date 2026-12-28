@@ -1,5 +1,16 @@
 # @soxa-ui/setup
 
+## 1.4.3
+
+### Patch Changes
+
+- 03ec26e: Extract teleported panel focus-boundary tracking into a dedicated `TActionPanelPlugin` paired with `TActionPlugin` and `TDismissPlugin` on `Select`, `DatePicker`, `MenuSubmenu`, and `MenuPopoverItem`, removing the duplicated panel-blur tracking from Angular's `ValueAccessorDirective`.
+- 0c28a07: Add the opt-in TListPointerPlugin and its ListPointerPluginDescriptor event contract for whole-row hover changes in registered collections.
+- Updated dependencies [03ec26e]
+- Updated dependencies [0c28a07]
+  - @soxa-ui/plugins@1.4.3
+  - @soxa-ui/core@1.4.3
+
 ## 1.4.2
 
 ### Patch Changes
