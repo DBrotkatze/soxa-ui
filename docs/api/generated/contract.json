@@ -61380,6 +61380,57 @@
         "webc": { "props": {}, "events": {}, "models": {}, "slots": {} }
       }
     },
+    "ListPointerPluginDescriptor": {
+      "source": "packages/setup/content/descriptors/plugins/list-pointer.plugin.ts",
+      "props": [],
+      "events": [
+        {
+          "name": "listPointer:change:hover",
+          "type": "(change: import(\"@soxa-ui/plugins\").TListPointerChange<import(\"@soxa-ui/core\").IComponentView<any, any>>) => void"
+        }
+      ],
+      "slots": [],
+      "frameworks": {
+        "vue": {
+          "props": {},
+          "events": { "listPointer:change:hover": "@listPointer:change:hover" },
+          "models": {},
+          "slots": {}
+        },
+        "react": {
+          "props": {},
+          "events": { "listPointer:change:hover": "onListPointerChangeHover" },
+          "models": {},
+          "slots": {}
+        },
+        "angular": {
+          "props": {},
+          "events": { "listPointer:change:hover": "(soListPointerChangeHover)" },
+          "models": {},
+          "slots": {}
+        },
+        "solid": {
+          "props": {},
+          "events": { "listPointer:change:hover": "onListPointerChangeHover" },
+          "models": {},
+          "slots": {}
+        },
+        "svelte": {
+          "props": {},
+          "events": { "listPointer:change:hover": "onListPointerChangeHover" },
+          "models": {},
+          "slots": {}
+        },
+        "webc": {
+          "props": {},
+          "events": {
+            "listPointer:change:hover": "addEventListener('so:listPointer:change:hover', handler)"
+          },
+          "models": {},
+          "slots": {}
+        }
+      }
+    },
     "ListScrollPluginDescriptor": {
       "source": "packages/setup/content/descriptors/plugins/list-scroll.plugin.ts",
       "props": [],
