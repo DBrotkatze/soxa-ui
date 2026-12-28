@@ -1,5 +1,15 @@
 # @soxa-ui/react
 
+## 1.4.3
+
+### Patch Changes
+
+- Updated dependencies [03ec26e]
+- Updated dependencies [0c28a07]
+  - @soxa-ui/plugins@1.4.3
+  - @soxa-ui/setup@1.4.3
+  - @soxa-ui/core@1.4.3
+
 ## 1.4.2
 
 ### Patch Changes

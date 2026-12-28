@@ -1,5 +1,18 @@
 # @soxa-ui/angular
 
+## 1.4.3
+
+### Patch Changes
+
+- 03ec26e: Extract teleported panel focus-boundary tracking into a dedicated `TActionPanelPlugin` paired with `TActionPlugin` and `TDismissPlugin` on `Select`, `DatePicker`, `MenuSubmenu`, and `MenuPopoverItem`, removing the duplicated panel-blur tracking from Angular's `ValueAccessorDirective`.
+- f8d61dd: Keep Angular form controls untouched when focus moves between a control host and its own teleported panel (such as `Select` and `DatePicker`), and report `onTouched` once when focus leaves either surface.
+- 9572687: Apply pending Angular Forms writes once through `ValueAccessorDirective.connect()` before template outputs subscribe, and keep initial form writes before `registerOnChange` from emitting spurious `valueChange` outputs.
+- Updated dependencies [03ec26e]
+- Updated dependencies [0c28a07]
+  - @soxa-ui/plugins@1.4.3
+  - @soxa-ui/setup@1.4.3
+  - @soxa-ui/core@1.4.3
+
 ## 1.4.2
 
 ### Patch Changes
