@@ -7,7 +7,10 @@ import type { TPluginEvents } from '../../../base'
  */
 export type TListPointerChange<TItem extends IComponentView<any, any> = IComponentView> =
 	TValuePayload<TItem | null> & {
-		/** The original pointer event, or null when the row becomes unavailable. */
+		/**
+		 * The destination's pointerenter, pointerleave on exit or return to an ancestor,
+		 * pointercancel on cancellation, or null for a lifecycle reset.
+		 */
 		event: PointerEvent | null
 	}
 

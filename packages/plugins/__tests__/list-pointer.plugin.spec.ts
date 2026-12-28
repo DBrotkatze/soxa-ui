@@ -72,10 +72,11 @@ function track(bundle: TPluginBundle) {
 function pointer(
 	node: Element,
 	type = 'pointerenter',
-	relatedTarget: Element | null = null,
+	relatedTarget: EventTarget | null = null,
 	pointerType = 'mouse',
+	pointerId = 1,
 ) {
-	const event = new PointerEvent(type, { pointerType, relatedTarget })
+	const event = new PointerEvent(type, { pointerType, pointerId, relatedTarget })
 
 	node.dispatchEvent(event)
 
@@ -93,8 +94,8 @@ describe('TListPointerPlugin', () => {
 
 		const enter = pointer(first.node)
 		pointer(first.node, 'pointermove')
-		const move = pointer(first.node, 'pointerleave', label)
-		pointer(second.node, 'pointerenter', first.node)
+		pointer(first.node, 'pointerleave', label)
+		const move = pointer(second.node, 'pointerenter', first.node)
 		pointer(label)
 		pointer(label, 'pointerleave', second.node)
 
@@ -102,6 +103,7 @@ describe('TListPointerPlugin', () => {
 		expect(changes.map(({ newValue }) => newValue?.uid)).toEqual([items[0].uid, items[1].uid])
 		expect(changes[0].event).toBe(enter)
 		expect(changes[1].event).toBe(move)
+		expect(move.target).toBe(second.node)
 		expect(changes[1].oldValue).toBe(items[0])
 
 		const leave = pointer(second.node, 'pointerleave', document.body)
@@ -113,6 +115,53 @@ describe('TListPointerPlugin', () => {
 		expect(scan).not.toHaveBeenCalled()
 		expect(owner.value).toBe('b')
 		expect(items[0].focused).toBe(false)
+	})
+
+	it.each(['pointerleave', 'pointercancel'])('ignores %s from another row or pointer', (type) => {
+		const { bundle, items, mount } = list()
+		const { plugin, changes } = track(bundle)
+		const first = mount(items[0]).node
+		const second = mount(items[1]).node
+
+		pointer(first)
+		pointer(second, type)
+		pointer(first, type, null, 'pen', 2)
+
+		expect(plugin.hovered).toBe(items[0])
+		expect(changes).toHaveLength(1)
+
+		pointer(first, 'pointerenter', null, 'pen', 2)
+		pointer(first, type)
+
+		expect(plugin.hovered).toBe(items[0])
+		expect(changes).toHaveLength(1)
+
+		const end = pointer(first, type, null, 'pen', 2)
+
+		expect(plugin.hovered).toBeNull()
+		expect(changes[1].event).toBe(end)
+	})
+
+	it('restores a containing row on child leave without waiting for another enter', () => {
+		const { bundle, items, mount } = list()
+		const { changes } = track(bundle)
+		const parent = mount(items[0]).node
+		const child = parent.appendChild(mount(items[1]).node)
+		const label = parent.appendChild(document.createTextNode('Parent'))
+
+		pointer(parent)
+		pointer(child, 'pointercancel')
+		pointer(child)
+		const leave = pointer(child, 'pointerleave', label)
+
+		expect(changes.map(({ newValue }) => newValue?.text)).toEqual(['a', 'b', 'a'])
+		expect(changes[2].event).toBe(leave)
+
+		items[1].disabled = true
+		pointer(child)
+		pointer(child, 'pointerleave', parent)
+
+		expect(changes.slice(-2).map(({ newValue }) => newValue?.text ?? null)).toEqual([null, 'a'])
 	})
 
 	it('ignores touch and disabled rows, and clears on cancellation, disabling or hiding', () => {

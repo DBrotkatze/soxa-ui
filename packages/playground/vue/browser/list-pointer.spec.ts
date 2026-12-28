@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { defineComponent, h } from 'vue'
-import type { IListBoxItem } from '@soxa-ui/core'
+import type { IListBoxItem, TPluginEvent } from '@soxa-ui/core'
 import { TListPointerPlugin, TPluginBundle } from '@soxa-ui/plugins'
 import { ListPointerPluginDescriptor } from '@soxa-ui/setup'
 import { ListBox, Virtual } from '@soxa-ui/vue'
@@ -10,7 +10,7 @@ import '@soxa-ui/theme-oren'
 
 function mount(virtual = false) {
 	const changes: Array<string | null> = []
-	const events: string[] = []
+	const events: TPluginEvent[] = []
 	const items = Array.from({ length: virtual ? 1000 : 2 }, (_, index) => ({
 		text: String(index),
 		value: index,
@@ -33,7 +33,7 @@ function mount(virtual = false) {
 				items,
 				maxRows: 6,
 				'onBundle:create': attach,
-				'onPlugin:event': ({ name }: { name: string }) => events.push(name),
+				'onPlugin:event': (event: TPluginEvent) => events.push(event),
 			},
 			{
 				item: ({ text }: { text: string }) => h('span', [h('b', '•'), h('span', text)]),
@@ -89,7 +89,37 @@ it('tracks the whole row from the empty edge across the slot and padding', async
 	await userEvent.hover(outside)
 
 	expect(changes).toEqual(['0', '1', null])
-	expect(events).toEqual(Array(3).fill('listPointer:change:hover'))
+	expect(events.map(({ name }) => name)).toEqual(Array(3).fill('listPointer:change:hover'))
+	expect(events[1].args[0]).toMatchObject({
+		oldValue: { text: '0' },
+		newValue: { text: '1' },
+		event: { type: 'pointerenter' },
+	})
+})
+
+it('clears hover in the actual gap between two rows', async () => {
+	const { changes, find } = mount()
+	const list = find('[role="listbox"]')
+	const first = find('[role="option"]')
+	const second = find('[role="option"]', 1)
+
+	await userEvent.hover(find('button'))
+	changes.length = 0
+
+	const { bottom } = first.getBoundingClientRect()
+	const { top } = second.getBoundingClientRect()
+	const box = list.getBoundingClientRect()
+
+	expect(top - bottom).toBeGreaterThan(1)
+
+	await userEvent.hover(first)
+	await userEvent.hover(list, { position: { x: box.width / 2, y: (bottom + top) / 2 - box.top } })
+
+	expect(changes).toEqual(['0', null])
+
+	await userEvent.hover(second)
+
+	expect(changes).toEqual(['0', null, '1'])
 })
 
 it('releases the hovered virtual row and tracks it again when it returns', async () => {

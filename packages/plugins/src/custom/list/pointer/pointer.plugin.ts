@@ -18,9 +18,9 @@ function available(item: IComponentView<any, any>): boolean {
  * Reports mouse and pen hover on registered collection rows, independently
  * of selection, focus and keyboard navigation. Install on the owner bundle.
  *
- * Listen on each mounted root so a portalled list works too. Only the initial
- * attachment reads the collection. A transition looks up the destination
- * along its DOM ancestors, including when it lands inside a slot.
+ * Each mounted item root defines a row, even in a portalled panel. An expanded
+ * panel or space around nested rows belongs to the containing root. Only the
+ * initial attachment reads the collection. Transitions follow DOM ancestors.
  */
 export class TListPointerPlugin<
 	TItem extends IComponentView<any, any> = IComponentView,
@@ -28,6 +28,7 @@ export class TListPointerPlugin<
 	private readonly _rows = new Map<Element, TItem>()
 	private readonly _mounts = new Map<string | number, () => void>()
 	private _hovered: TItem | null = null
+	private _pointerId: number | null = null
 
 	/** The current row, or null outside enabled rows. Subscriptions do not replay it. */
 	get hovered(): TItem | null {
@@ -113,32 +114,58 @@ export class TListPointerPlugin<
 	}
 
 	private readonly _enter = (event: PointerEvent): void => {
-		if (!canHover(event)) return
+		const root = event.currentTarget
 
-		this._change(this._rowAt(event.currentTarget), event)
+		if (!canHover(event) || !(root instanceof Element)) return
+
+		const item = this._rows.get(root)
+
+		if (item && available(item)) this._change(item, event)
+		else if (event.pointerId === this._pointerId) this._change(null, event)
 	}
 
 	private readonly _leave = (event: PointerEvent): void => {
-		if (!canHover(event)) return
+		const root = event.currentTarget
 
-		// The next enter is a no-op, so adjacent rows never emit a transient null.
-		this._change(this._rowAt(event.relatedTarget), event)
+		if (!canHover(event) || !(root instanceof Element)) return
+		if (this._hovered && !this._owns(root, event)) return
+
+		const next = this._rootAt(event.relatedTarget)
+		const item = next && this._rows.get(next)
+
+		if (!next || !item || !available(item)) {
+			this._change(null, event)
+
+			return
+		}
+
+		// A sibling gets its own enter. The pointer stayed inside a containing row.
+		if (next.contains(root)) this._change(item, event)
 	}
 
 	private readonly _cancel = (event: PointerEvent): void => {
-		if (canHover(event)) this._change(null, event)
+		if (!canHover(event)) return
+
+		// Capture also reaches ancestors of a nested row.
+		const root = this._rootAt(event.target)
+
+		if (!root || root !== event.currentTarget || !this._owns(root, event)) return
+
+		this._change(null, event)
 	}
 
-	private _rowAt(target: EventTarget | null): TItem | null {
-		if (!(target instanceof Element)) return null
+	private _owns(root: Element, event: PointerEvent): boolean {
+		return this._pointerId === event.pointerId && this._rows.get(root) === this._hovered
+	}
 
-		for (let node: Element | null = target; node; node = node.parentElement) {
-			const item = this._rows.get(node)
+	private _rootAt(target: EventTarget | null): Element | null {
+		if (!(target instanceof Node)) return null
 
-			if (item) return available(item) ? item : null
-		}
+		let node = target instanceof Element ? target : target.parentElement
 
-		return null
+		while (node && !this._rows.has(node)) node = node.parentElement
+
+		return node
 	}
 
 	/** Only the hovered model needs subscriptions, and only until the next transition. */
@@ -150,6 +177,9 @@ export class TListPointerPlugin<
 
 	private _change(newValue: TItem | null, event: PointerEvent | null): void {
 		const oldValue = this._hovered
+
+		// A second pointer can take over the same row without changing the model.
+		this._pointerId = newValue && event ? event.pointerId : null
 
 		if (oldValue === newValue) return
 
