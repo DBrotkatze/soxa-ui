@@ -1,4 +1,5 @@
 export * from './item'
+export * from './pointer'
 export * from './navigation'
 export * from './height'
 export * from './keyboard'

@@ -114,6 +114,72 @@ const mn: TLocale = extendLocale(enUS, { tag: 'mn-MN', translations: { modal: { 
 formatName(ruRU.translations.tabs.close, 'Почта') // 'Закрыть Почта'
 ```
 
+## Whole-row pointer hover
+
+Install `TListPointerPlugin` once on the list's `bundle:create`. It works with any Soxa
+collection that registers item bundles through `TCollectionBundlesPlugin` and binds their roots
+through `TElementPlugin`. The plugin also works when rows render in a separate panel.
+
+This Vue example tracks one list. The slot can stay as narrow as its text.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { IListBoxItem } from '@soxa-ui/core'
+import { TListPointerPlugin, TPluginBundle, type TListPointerChange } from '@soxa-ui/plugins'
+import { ListBox } from '@soxa-ui/vue'
+
+const items = [
+  { value: 'a', text: 'Apple' },
+  { value: 'b', text: 'Berry' },
+]
+const hovered = ref<number | null>(null)
+
+function update({ newValue }: TListPointerChange<IListBoxItem>) {
+  hovered.value = newValue?.uid ?? null
+}
+
+function attach(bundle: unknown) {
+  if (!(bundle instanceof TPluginBundle)) return
+
+  const pointer = bundle.use(TListPointerPlugin).get(TListPointerPlugin<IListBoxItem>)
+  if (!pointer) return
+
+  pointer.events.on('change:hover', update)
+  pointer.events.on('destroy', () => pointer.events.off('change:hover', update))
+}
+</script>
+
+<template>
+  <ListBox :items="items" @bundle:create="attach">
+    <template #item="{ text }">{{ text }}</template>
+  </ListBox>
+  <output>{{ hovered }}</output>
+</template>
+```
+
+Use the same handler with `onBundleCreate` in React, Solid and Svelte, `(soBundleCreate)="attach($event)"`
+in Angular, or pass the `detail` of `so:bundle:create` in Web Components. External components
+can supply their own item model as the type argument to `TListPointerPlugin`.
+
+For the adapter's `plugin:event` channel, import `ListPointerPluginDescriptor` from
+`@soxa-ui/setup` and install with `bundle.use(ListPointerPluginDescriptor.ctor)` once
+in `attach`. The envelope has `name: 'listPointer:change:hover'` and the change in
+`args[0]`. The adapter stops forwarding when the plugin is removed. Use the direct
+subscription above if you need the final reset during teardown.
+
+- `pointer.hovered` is the current item or `null`. Subscribing does not replay the current value.
+- `change:hover` gives you `{ oldValue, newValue, event }`. Each value is the actual item or
+  `null`. Use `item.uid` for identity across moves and virtual remounts of the same model.
+  The original `PointerEvent` is available as `event`. Moving directly between rows emits one
+  change. Moving within a row emits none.
+- Mouse and pen hover leave focus, keyboard highlighting, selection and ARIA untouched.
+  Touch is ignored. Disabled rows and gaps between rows count as outside.
+- When a hovered item is hidden, disabled, removed or unmounted, the plugin clears it with
+  `newValue: null` and `event: null`. The same reset precedes the plugin's `destroy` event.
+  Unmounting the list removes the plugin. To stop earlier, call `bundle.remove(TListPointerPlugin)`.
+  To unsubscribe just one listener, call `pointer.events.off('change:hover', update)`.
+
 ## Documentation
 
 - [Soxa UI README](https://github.com/youra-h/soxa-ui#readme) — what the library is and how it is
