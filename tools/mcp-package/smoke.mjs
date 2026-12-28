@@ -61,8 +61,8 @@ if (!registry) {
 		/^(?:package.json|README.md|LICENSE|CHANGELOG.md|dist\/(?:cli.mjs|mcp.mjs|mcp-catalog.mjs|mcp-tools.mjs|corpus.mjs|catalog.json|corpora\/[^/]+\/(?:index.json|documents\/[^/]+.json)))$/
 	for (const file of packed.files) assert.match(file.path, allowed)
 
-	// Six exact corpora occupy about 5.86 MiB in the npm archive.
-	assert.ok(packed.size < 6 * 1024 * 1024, 'Unexpected archive growth')
+	// Seven exact corpora occupy about 6.87 MiB in the npm archive.
+	assert.ok(packed.size < 7 * 1024 * 1024, 'Unexpected archive growth')
 	spec = join(directory, packed.filename)
 }
 put('package.json', {
