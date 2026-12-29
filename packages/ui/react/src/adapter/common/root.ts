@@ -66,6 +66,15 @@ export function toReactStyle(styles: TRootStyle | undefined): Record<string, str
 	return result
 }
 
+/**
+ * Слой стиля корня без пустых значений: `''` свойства не задаёт, как в Solid и
+ * Svelte, и не перекрывает то же свойство слоя ниже. Стиль потребителя
+ * (`forward.style`) сюда не попадает: его пустое значение — явная очистка.
+ */
+function withoutEmpty(styles: Record<string, string | number>): Record<string, string | number> {
+	return Object.fromEntries(Object.entries(styles).filter(([, value]) => value !== ''))
+}
+
 /** Класс и стиль корня; `style` — стиль-выход самого компонента (`fractionStyle`). */
 export function toRootLayout(
 	state: TRootState,
@@ -75,8 +84,8 @@ export function toRootLayout(
 	return {
 		className: [state.classes?.join(' '), forward.className].filter(Boolean).join(' '),
 		style: {
-			...toReactStyle(state.layout_styles),
-			...toReactStyle(style),
+			...withoutEmpty(toReactStyle(state.layout_styles)),
+			...withoutEmpty(toReactStyle(style)),
 			...(state.order !== undefined ? { order: state.order } : undefined),
 			...forward.style,
 			...(state.visible === false ? HIDDEN : undefined),

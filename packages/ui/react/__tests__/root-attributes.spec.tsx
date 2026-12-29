@@ -1209,3 +1209,50 @@ describe('раскладка корня: стиль-выход компонен�
 		expect(root().style.zIndex).toBe('3')
 	})
 })
+
+/**
+ * Пустая строка в стиле-выходе компонента свойства не задаёт, поэтому не должна
+ * стирать то же свойство из `layout_styles`. Явное `0` и непустая строка
+ * перекрывают раскладку, а пустое значение в `forward.style` — явная очистка
+ * потребителем и остаётся.
+ */
+describe('раскладка корня: пустое значение стиля компонента', () => {
+	it('пустой выход компонента сохраняет значение раскладки', () => {
+		const layout = toRootLayout({ layout_styles: { width: '320px' } }, {}, { width: '' })
+
+		expect(layout.style).toEqual({ width: '320px' })
+	})
+
+	it('непустой выход и явный 0 перекрывают раскладку', () => {
+		expect(
+			toRootLayout({ layout_styles: { width: '320px' } }, {}, { width: '50%' }).style,
+		).toEqual({ width: '50%' })
+		expect(
+			toRootLayout({ layout_styles: { 'z-index': 5 } }, {}, { 'z-index': 0 }).style,
+		).toEqual({ zIndex: 0 })
+	})
+
+	it('пользовательское свойство раскладки сохраняется при пустом выходе', () => {
+		const layout = toRootLayout(
+			{ layout_styles: { '--so-dialog-width': '320px' } },
+			{},
+			{ '--so-dialog-width': '' },
+		)
+
+		expect(layout.style).toEqual({ '--so-dialog-width': '320px' })
+	})
+
+	it('пустой layout_styles не попадает в стиль', () => {
+		expect(toRootLayout({ layout_styles: { width: '' } }, {}).style).toEqual({})
+	})
+
+	it('пустой forward.style потребителя остаётся явной очисткой', () => {
+		const layout = toRootLayout(
+			{ layout_styles: { width: '320px' } },
+			{ style: { width: '' } },
+			{ width: '' },
+		)
+
+		expect(layout.style).toEqual({ width: '' })
+	})
+})
