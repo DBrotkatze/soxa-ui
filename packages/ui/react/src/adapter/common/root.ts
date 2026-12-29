@@ -55,37 +55,45 @@ function toStyleName(name: string): string {
 	return name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
 }
 
-/** Стиль плагинов и ядра — в объект стиля React. */
+function assignStyle(
+	target: Record<string, string | number>,
+	styles: TRootStyle | undefined,
+	skipEmpty: boolean,
+): void {
+	if (!styles) return
+
+	for (const [name, value] of Object.entries(styles)) {
+		if (skipEmpty && value === '') continue
+
+		target[toStyleName(name)] = value
+	}
+}
+
+/** Converts CSS names to React style keys, preserving explicit resets. */
 export function toReactStyle(styles: TRootStyle | undefined): Record<string, string | number> {
 	const result: Record<string, string | number> = {}
 
-	for (const [name, value] of Object.entries(styles ?? {})) {
-		result[toStyleName(name)] = value
-	}
+	assignStyle(result, styles, false)
 
 	return result
 }
 
 /**
- * Слой стиля корня без пустых значений: `''` свойства не задаёт, как в Solid и
- * Svelte, и не перекрывает то же свойство слоя ниже. Стиль потребителя
- * (`forward.style`) сюда не попадает: его пустое значение — явная очистка.
+ * Empty component values fall back to layout. Layout and consumer styles
+ * can explicitly reset a property, including a custom tag's default size.
  */
-function withoutEmpty(styles: Record<string, string | number>): Record<string, string | number> {
-	return Object.fromEntries(Object.entries(styles).filter(([, value]) => value !== ''))
-}
-
-/** Класс и стиль корня; `style` — стиль-выход самого компонента (`fractionStyle`). */
 export function toRootLayout(
 	state: TRootState,
 	forward: TRootForward,
 	style?: TRootStyle,
 ): TRootLayout {
+	const merged = toReactStyle(state.layout_styles)
+	assignStyle(merged, style, true)
+
 	return {
 		className: [state.classes?.join(' '), forward.className].filter(Boolean).join(' '),
 		style: {
-			...withoutEmpty(toReactStyle(state.layout_styles)),
-			...withoutEmpty(toReactStyle(style)),
+			...merged,
 			...(state.order !== undefined ? { order: state.order } : undefined),
 			...forward.style,
 			...(state.visible === false ? HIDDEN : undefined),
